@@ -107,6 +107,14 @@ td.w{color:var(--yel);font-weight:600}
 .mod input{width:100%;min-height:48px;font-size:20px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0a2314;margin-bottom:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
+.lb th,.lb td{white-space:nowrap}.lb tbody tr{cursor:pointer}.lb tbody tr:hover,.lb tr.on{background:#123f26}.lb td:first-child{color:var(--ink);font-weight:600}
+.gl{list-style:none;padding:0;margin:0;display:grid;gap:6px}.gl button{width:100%;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:left;background:var(--panel);font-family:Barlow,sans-serif;font-weight:400}.gl span{color:var(--mut)}.gl b{font-weight:600}
+.card{background:var(--panel);border-radius:16px;padding:16px;margin:8px 0 16px}.ch{display:flex;justify-content:space-between;align-items:center;gap:10px}.ch h2{margin:0;font:400 32px/1.05 Graduate,serif;color:var(--yel)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.kp div{background:#0a2314;border-radius:12px;padding:10px 12px}.kp b{display:block;font:400 28px/1.1 Graduate,serif}.kp span{color:var(--mut);font-size:14px}
+.sel{min-height:44px;font-size:16px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:#0a2314}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.mut{color:var(--mut)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;font:600 17px "Barlow Condensed",sans-serif;cursor:pointer}.btn.ghost{border:1px solid var(--line)}
+.mod.wide{width:min(640px,100%);max-height:90vh;overflow:auto}details{margin:10px 0}summary{cursor:pointer;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -142,11 +150,19 @@ const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
 const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
 const save=()=>{ls.set('fd.game',S);ls.set('fd.chart',C)};
 function log(t,team,k){S.log.push({t,team,k:k||''})}
-function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();fn();save();render()}
+function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();fn();syncHist();save();render()}
+/* ---------- game history ---------- */
+let H=ls.get('fd.history');if(!Array.isArray(H))H=[];
+const key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
+// A finished game is saved once; undoing past the final whistle takes it back out.
+function syncHist(){if(!S||!S.gid)return;const i=H.findIndex(g=>g.id===S.gid);
+  if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice()};
+    if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('fd.history',H)}
+  else if(i>=0){H.splice(i,1);ls.set('fd.history',H)}}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
 /* ---------- rules engine ---------- */
-function fresh(names,N,first){return{names,N,score:[0,0],to:[3,3],blz:[5,5],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
+function fresh(names,N,first){return{gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names,N,score:[0,0],to:[3,3],blz:[5,5],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
 const firstDown=()=>{S.down=1;S.tgt=Math.min(S.pos+10,100)};
 function startPoss(t,pos){S.off=t;S.pos=pos;firstDown();S.phase='play';S.tos=false;S.hold=null}
 function endPoss(t){S.poss[t]++;return checkOver()}
@@ -260,10 +276,17 @@ const A={
   blz(t){act(()=>{S.blz[t]--;S.st[t].bz++;log(`${S.names[t]} blitz`,t)})},
   aud(t){act(()=>{S.aud[t]--;S.st[t].au++;log(`${S.names[t]} audible${t===S.off?' (offense)':' (defense)'}`,t)})},
   ot(w){act(()=>{S.off=1-w;S.pos=50;S.phase='kickoff';log(`Overtime ${S.ot}: ${S.names[w]} won the dice-off and receive`,w)})},
-  undo(){if(!undo.length)return;S=JSON.parse(undo.pop());save();render()},
+  undo(){if(!undo.length)return;S=JSON.parse(undo.pop());syncHist();save();render()},
   clock(){const c=S.clock,now=Date.now();if(c.run){c.left=Math.max(0,c.left-(now-c.t0));c.run=false}else{if(c.left<=0)c.left=120000;c.t0=now;c.run=true}save();render()},
   clockReset(){S.clock={left:120000,run:false,t0:0};save();render()},
   tab(t){tab=t;render()},
+  who(v){who=v||null;render();if(who)scrollTo({top:0,behavior:'smooth'})},
+  game(id){showGame(id)},
+  delAsk(id){const g=H.find(x=>x.id===id);ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Delete this game?</h3><p>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])} on ${day(g.at)} will be removed from everyone's records.</p><div class="row"><button class="bad" data-a="del" data-v="${id}">Delete</button><button class="ghost" data-a="close">Keep it</button></div></div></div>`},
+  del(id){H=H.filter(g=>g.id!==id);ls.set('fd.history',H);ovl.innerHTML='';render();toast('Game deleted')},
+  exp(){const s=JSON.stringify({app:'football-dice',v:1,history:H});
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download=`football-dice-records-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(a);a.click();a.remove();toast('Backup saved')}
+    catch(e){navigator.clipboard?.writeText(s).then(()=>toast('Backup copied to the clipboard'),()=>toast('Could not save a backup here'))}},
   newGame(){ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Start a new game?</h3><p>The current score and stats will be cleared. Your Stats Chart stays saved.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div></div></div>`},
   reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
   close(){ovl.innerHTML=''},
@@ -369,18 +392,18 @@ function panel(){
   if(ph==='holdrr')return `<div class="prompt"><p class="big">The reroll: ${words(S.hold.v)}</p><p>${nm(d)} decide.</p><div class="row"><button class="pri" data-a="holdNew">Take the reroll</button><button data-a="holdOk">Enforce holding (−${Math.min(10,Math.floor(S.pos/2))})</button></div></div>`;
   if(ph==='fum'){const holder=S.fctx==='ret'?1-o:o;return `<div class="prompt"><p class="big">Fumble by ${nm(holder)}!</p><p>Each team rolls a die. High roll recovers; reroll ties.</p><div class="row"><button class="pri" data-a="fumO">${nm(holder)} recover</button><button class="bad" data-a="fumD">${nm(1-holder)} recover</button></div></div>`}
   if(ph==='otstart')return `<div class="prompt"><p class="big">Tied! Overtime ${S.ot}</p><p>Each team gets 1 timeout, 1 blitz and 1 audible, and one possession. Roll a die each: who won?</p><div class="row"><button class="pri" data-a="ot" data-v="0">${nm(0)}</button><button class="pri" data-a="ot" data-v="1">${nm(1)}</button></div></div>`;
-  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="newGame">New game</button></div></div>`}
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button></div></div>`}
   return ''}
-function stats(){
-  const f=(t,k)=>S.st[t][k],avg=(a,b)=>b?(a/b).toFixed(1):'–';
+function stats(g=S){
+  const f=(t,k)=>g.st[t][k],avg=(a,b)=>b?(a/b).toFixed(1):'–';
   const rows=[
-    ['Points',t=>S.score[t],1],['Total yards',t=>f(t,'yds'),1],['Plays',t=>f(t,'pl')],['Yards per play',t=>avg(f(t,'yds'),f(t,'pl'))],
+    ['Points',t=>g.score[t],1],['Total yards',t=>f(t,'yds'),1],['Plays',t=>f(t,'pl')],['Yards per play',t=>avg(f(t,'yds'),f(t,'pl'))],
     ['First downs',t=>f(t,'fd'),1],['3rd down',t=>`${f(t,'c3')}/${f(t,'a3')}`],['Big plays (10+)',t=>f(t,'big')],['Longest play',t=>f(t,'lng')],
     ['Turnovers',t=>f(t,'tov'),-1],['Turnovers on downs',t=>f(t,'dn'),-1],['Touchdowns',t=>f(t,'td'),1],
     ['Field goals',t=>`${f(t,'fgm')}/${f(t,'fga')}`],['Missed field goals',t=>f(t,'fga')-f(t,'fgm'),-1],['Extra points',t=>`${f(t,'xpm')}/${f(t,'xpa')}`],['Two-point tries',t=>`${f(t,'tpm')}/${f(t,'tpa')}`],
     ['Punts (avg)',t=>`${f(t,'pu')} (${avg(f(t,'puy'),f(t,'pu'))})`],['Return yards',t=>f(t,'ret')],['Penalties',t=>`${f(t,'pen')} for ${f(t,'peny')}`],
-    ['Timeouts used',t=>f(t,'tou')],['Blitzes',t=>f(t,'bz')],['Audibles',t=>f(t,'au')],['Possessions',t=>S.poss[t]]];
-  return `<div class="scroll"><table><thead><tr><th></th><th>${nm(0)}</th><th>${nm(1)}</th></tr></thead><tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>`}
+    ['Timeouts used',t=>f(t,'tou')],['Blitzes',t=>f(t,'bz')],['Audibles',t=>f(t,'au')],['Possessions',t=>g.poss[t]]];
+  return `<div class="scroll"><table><thead><tr><th></th><th>${esc(g.names[0])}</th><th>${esc(g.names[1])}</th></tr></thead><tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>`}
 function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
@@ -388,16 +411,56 @@ function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   <h3>Plays · tap a square to change it</h3>${chart('edit')}
   <h3>Kickoff / punt row</h3><div class="krow">${C.k.map((v,c)=>`<button data-a="edit" data-r="-1" data-c="${c}"><span>${c+1}</span><small>${v===''?'?':v==='BLK'?'Blocked':v+' yds'}</small></button>`).join('')}</div>
   <div class="row"><button class="ghost" data-a="restore">Restore the printed board</button></div>`}
+let yr='all',who=null;
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const pg=(a,n)=>n?(a/n).toFixed(1):'–';
+function games(){return H.filter(g=>yr==='all'||String(new Date(g.at).getFullYear())===yr).sort((a,b)=>b.at-a.at)}
+// Add up every game each name played, on either side.
+function totals(){const m={};
+  for(const g of games())for(const t of [0,1]){const k=key(g.names[t]);
+    const a=m[k]||(m[k]={name:g.names[t],gp:0,w:0,l:0,pts:0,opp:0,poss:0,lng:0,st:ST(),games:[]});
+    a.sp=a.sp||{};a.sp[g.names[t]]=(a.sp[g.names[t]]||0)+1;
+    a.gp++;g.win===t?a.w++:a.l++;a.pts+=g.score[t];a.opp+=g.score[1-t];a.poss+=g.poss[t];a.games.push([g,t]);
+    for(const f in a.st)if(f==='lng')a.lng=Math.max(a.lng,g.st[t].lng||0);else a.st[f]+=g.st[t][f]||0}
+  // Show the spelling used most often (games are newest first, so ties go to the latest).
+  for(const a of Object.values(m))a.name=Object.entries(a.sp).sort((x,y)=>y[1]-x[1])[0][0];
+  return Object.values(m).sort((a,b)=>b.w-a.w||b.pts/b.gp-a.pts/a.gp)}
+function recordsv(){
+  const years=[...new Set(H.map(g=>String(new Date(g.at).getFullYear())))].sort().reverse();
+  if(!H.length)return `<div class="prompt"><p class="big">No finished games yet</p><p>Play a game to the final whistle and it's saved here automatically. Each team name keeps its own all-time stats, so use the same name every time (like your first name).</p></div>`;
+  const T=totals(),gl=games();
+  let h=`<div class="row"><label for="yr" class="sr">Show</label><select id="yr" class="sel"><option value="all"${yr==='all'?' selected':''}>All time</option>${years.map(y=>`<option value="${y}"${yr===y?' selected':''}>${y} season</option>`).join('')}</select></div>`;
+  const sel=who&&T.find(a=>key(a.name)===who);
+  if(sel)h+=detail(sel);
+  h+=`<h3>Standings · tap a name</h3><div class="scroll"><table class="lb"><thead><tr><th>Name</th><th>GP</th><th>W–L</th><th>Pts/G</th><th>Opp/G</th><th>Yds/G</th><th>TD</th><th>TO/G</th><th>FG</th></tr></thead><tbody>${T.map(a=>`<tr data-a="who" data-v="${esc(key(a.name))}" class="${sel&&key(sel.name)===key(a.name)?'on':''}"><td>${esc(a.name)}</td><td>${a.gp}</td><td>${a.w}–${a.l}</td><td>${pg(a.pts,a.gp)}</td><td>${pg(a.opp,a.gp)}</td><td>${pg(a.st.yds,a.gp)}</td><td>${a.st.td}</td><td>${pg(a.st.tov+a.st.dn,a.gp)}</td><td>${a.st.fgm}/${a.st.fga}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Game history</h3><ul class="gl">${gl.map(g=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)}${g.ot?' · OT':''}</span><b>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</b></button></li>`).join('')}</ul>`;
+  return h+`<h3>Backup</h3><p class="mut">Records live on this device only. Save a backup file now and then; restoring one adds any games this device doesn't have.</p><div class="row"><button class="ghost" data-a="exp">Save backup file</button><label class="btn ghost" for="imp">Restore from backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>`}
+function detail(a){const s=a.st,n=a.gp,ga=a.st.tov+a.st.dn;
+  const rows=[['Points',a.pts],['Points allowed',a.opp],['Total yards',s.yds],['Plays',s.pl],['First downs',s.fd],['Touchdowns',s.td],['Turnovers',s.tov],['Turnovers on downs',s.dn],['Field goals made',s.fgm],['Missed field goals',s.fga-s.fgm],['Extra points made',s.xpm],['Two-point tries made',s.tpm],['Punts',s.pu],['Return yards',s.ret],['Penalty yards',s.peny],['Big plays (10+)',s.big],['Timeouts used',s.tou],['Blitzes',s.bz],['Audibles',s.au]];
+  const pct=(x,y)=>y?Math.round(100*x/y)+'%':'–';
+  return `<section class="card"><div class="ch"><h2>${esc(a.name)}</h2><button class="ghost" data-a="who" data-v="">Close</button></div>
+  <div class="kp"><div><b>${a.w}–${a.l}</b><span>record</span></div><div><b>${pg(a.pts,n)}</b><span>points a game</span></div><div><b>${pg(s.yds,n)}</b><span>yards a game</span></div><div><b>${pg(ga,n)}</b><span>turnovers a game</span></div></div>
+  <div class="scroll"><table><thead><tr><th></th><th>Total</th><th>Per game</th></tr></thead><tbody>${rows.map(([l,v])=>`<tr><td>${l}</td><td>${v}</td><td>${pg(v,n)}</td></tr>`).join('')}
+  <tr><td>Yards per play</td><td>${pg(s.yds,s.pl)}</td><td></td></tr><tr><td>3rd-down conversions</td><td>${s.c3}/${s.a3}</td><td>${pct(s.c3,s.a3)}</td></tr><tr><td>Field goal accuracy</td><td>${s.fgm}/${s.fga}</td><td>${pct(s.fgm,s.fga)}</td></tr><tr><td>Longest play</td><td>${a.lng}</td><td></td></tr><tr><td>Games played</td><td>${n}</td><td></td></tr></tbody></table></div>
+  <h3>Games</h3><ul class="gl">${a.games.map(([g,t])=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)} · ${g.win===t?'W':'L'}</span><b>${g.score[t]}–${g.score[1-t]} vs ${esc(g.names[1-t])}</b></button></li>`).join('')}</ul></section>`}
+function showGame(id){const g=H.find(x=>x.id===id);if(!g)return;
+  ovl.innerHTML=`<div class="ov"><div class="mod wide" role="dialog" aria-labelledby="gh"><h3 id="gh">${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</h3><p class="mut">${day(g.at)} · ${g.N} possessions each${g.ot?' · overtime':''}</p>${stats(g)}
+  <details><summary>Play by play</summary><ul class="log">${g.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':esc(g.names[e.team])}</span><span>${esc(e.t)}</span></li>`).join('')}</ul></details>
+  <div class="row"><button class="ghost" data-a="close">Close</button><button class="bad" data-a="delAsk" data-v="${g.id}">Delete this game</button></div></div></div>`}
 function setup(){
+  const lg=H.slice().sort((a,b)=>b.at-a.at)[0],last=lg?lg.names:['Visitor','Home'];
   app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you. The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled.</p>
-  <label for="n0">First team</label><input id="n0" maxlength="16" value="Visitor">
-  <label for="n1">Second team</label><input id="n1" maxlength="16" value="Home">
+  <label for="n0">First team</label><input id="n0" maxlength="16" list="past" autocomplete="off" value="${esc(last[0])}">
+  <label for="n1">Second team</label><input id="n1" maxlength="16" list="past" autocomplete="off" value="${esc(last[1])}">
+  <datalist id="past">${[...new Map(H.slice().reverse().flatMap(g=>g.names).map(n=>[key(n),n])).values()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <p class="mut">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
   <label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · about 20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · about 40 min</button></div>
   <label for="first">Who won the opening roll (gets the ball first)?</label><select id="first"><option value="0">First team</option><option value="1">Second team</option></select>
   <div class="row"><button class="pri" data-a="start">Kick off</button><button class="ghost" data-a="tab" data-v="chart">Check the Stats Chart</button></div></section>`}
 function render(){
-  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['chart','Chart']]:[['game','Setup'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
+  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart']]:[['game','Setup'],['rec','Records'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
   if(tab==='chart'){app.innerHTML=chartv();return}
+  if(tab==='rec'){app.innerHTML=recordsv();return}
   if(!S){setup();return}
   const top=`<section class="sb">${team(0)}<div class="mid"><button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small><button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button></div>${team(1)}</section>`;
   const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
@@ -409,9 +472,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='cell'||a==='edit')return f(+b.dataset.r,+b.dataset.c);
   if(a==='kick'||a==='punt')return f(+b.dataset.c);
   if(a==='eset'||a==='esel')return f(b);
-  if(a==='tab'||a==='go')return f(b.dataset.v);
+  if(['tab','go','who','game','delAsk','del'].includes(a))return f(b.dataset.v);
   if(['fg','xp','tp','blz','aud','ot','n'].includes(a))return f(+b.dataset.v);
   f()});
+document.addEventListener('change',e=>{
+  if(e.target.id==='yr'){yr=e.target.value;who=null;render()}
+  if(e.target.id==='imp'&&e.target.files[0]){e.target.files[0].text().then(t=>{const d=JSON.parse(t),add=(d.history||[]).filter(g=>g&&g.id&&g.names&&g.st&&!H.some(x=>x.id===g.id));H=H.concat(add);ls.set('fd.history',H);render();toast(`Restored ${add.length} game${add.length===1?'':'s'}`)}).catch(()=>toast('That file isn’t a Football Dice backup'))}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='edn')A.esave();if(e.key==='Escape')A.close()});
 function boot(d){const g=d&&d.S!==undefined?d:null;if(g){S=g.S;tab=g.tab||'game';if(g.C)C=g.C}else{S=ls.get('fd.game')}render()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
