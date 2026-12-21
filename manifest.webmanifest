@@ -1,0 +1,16 @@
+{
+  "name": "Football Dice Tracker",
+  "short_name": "Football Dice",
+  "description": "Tap the square you roll; downs, scoring and a full box score are tracked for you.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b2716",
+  "theme_color": "#06130b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06130b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Football Dice">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Football Dice game tracker</title>
+<meta name="claude:search" content="A game-day companion for the Football Dice tabletop game. Tap the Stats Chart square you rolled and it moves the ball, tracks downs, scores, punts, field goals, timeouts, blitzes and audibles, and builds a full box score with total yards, turnovers and missed kicks. Dark turf-green scoreboard with a field strip and a tappable dice chart, like a stadium scoreboard and a play-by-play log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2716;--turf:#17603a;--turf2:#1d6f44;--sb:#06130b;--panel:#0f3520;--ink:#f3f7f1;--mut:#a8c6b2;--line:rgba(255,255,255,.16);--red:#ff5b3d;--yel:#f3e13b;--good:#7be07f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:#245c3b;font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:17px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--yel);color:#14200f}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.bad{background:#7a2416}
+.wrap{max-width:900px;margin:0 auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+input{-webkit-user-select:text;user-select:text}
+header{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
+h1{font:400 26px/1.05 Graduate,serif;margin:0;flex:1 1 auto;letter-spacing:.5px}
+nav{display:flex;gap:4px}
+nav button{background:transparent;padding:6px 12px;color:var(--mut)}
+nav button[aria-current=true]{background:var(--panel);color:var(--ink)}
+.sb{background:var(--sb);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;border:2px solid #1b3a26}
+.tm{text-align:center}
+.tm h2{margin:0;font:700 20px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm h2 i{display:inline-block;width:12px;height:8px;border-radius:50%;background:#a0522d;margin-right:6px;vertical-align:middle;visibility:hidden}
+.tm.has h2 i{visibility:visible}
+.pts{font:400 clamp(44px,12vw,72px)/1 Graduate,serif;color:var(--yel);text-shadow:0 0 18px rgba(243,225,59,.35);margin:4px 0}
+.res{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font:500 14px/1.3 "Barlow Condensed",sans-serif;color:var(--mut)}
+.res b{color:var(--ink);font-weight:700}
+.dots i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yel);margin-left:3px}
+.dots i.u{background:#334b3c}
+.mid{text-align:center;padding-top:4px}
+.clk{font:400 22px/1 Graduate,serif;background:#0d2216;padding:8px 10px;min-height:44px}
+.clk.run{color:var(--red)}
+.mid small{display:block;color:var(--mut);font:600 13px "Barlow Condensed",sans-serif;margin-top:6px;text-transform:uppercase}
+.field{position:relative;height:74px;margin:14px 0 6px;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--turf) 0 6.25%,var(--turf2) 6.25% 12.5%)}
+.ez{position:absolute;top:0;bottom:0;width:10%;display:grid;place-items:center;font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;writing-mode:vertical-rl;background:#0f4a2b;color:#dfeee4}
+.ez.l{left:0;transform:rotate(180deg)}.ez.r{right:0}
+.yd{position:absolute;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.45)}
+.yd span{position:absolute;bottom:3px;left:-8px;font:600 13px "Barlow Condensed",sans-serif;color:rgba(255,255,255,.75);width:16px;text-align:center}
+.fdl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--yel)}
+.los{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#6fb6ff}
+.ball{position:absolute;top:22px;width:26px;height:16px;margin-left:-13px;border-radius:50%;background:#8b4513;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:left .35s}
+.ball::after{content:"";position:absolute;left:7px;right:7px;top:7px;height:2px;background:#fff}
+@media(prefers-reduced-motion:reduce){.ball{transition:none}}
+.sit{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:10px 0 12px}
+.sit b{font:700 24px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.sit span{color:var(--mut)}
+.note{background:var(--panel);border-left:4px solid var(--yel);padding:10px 12px;border-radius:8px;margin:10px 0;font-size:15px}
+.chart{display:grid;grid-template-columns:24px repeat(12,minmax(0,1fr));gap:2px;background:#0a2314;padding:6px;border-radius:12px}
+.chart .h,.chart .rh{display:grid;place-items:center;font:400 15px Graduate,serif}
+.chart .h{color:#5fbf7f;padding:2px 0}
+.chart .rh{color:#fff}
+.cl{min-height:44px;padding:2px 0;border-radius:6px;background:var(--turf);font:700 14px/1 "Barlow Condensed",sans-serif;color:#fff}
+.cl.td{color:var(--red)}.cl.to{color:#0a0a0a;background:#9fb9a7}.cl.y{color:var(--yel)}.cl.e{background:transparent;border:1px dashed #4d7a5d;color:#86a893}
+.cl.ng{color:var(--yel)}
+.cl:hover:not(:disabled){filter:brightness(1.2)}
+.krow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.krow button{display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:6px 2px}
+.krow small{font:500 13px Barlow,sans-serif;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.dice{display:flex;flex-wrap:wrap;gap:8px}
+.die{width:54px;height:54px;padding:0;background:#f4f4ef;border-radius:10px;display:grid;place-items:center;border:3px solid transparent}
+.die.g{border-color:var(--good)}
+.die svg{width:40px;height:40px}
+h3{font:700 19px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:16px 0 8px;color:var(--mut)}
+.prompt{background:var(--panel);border-radius:14px;padding:16px;margin:8px 0}
+.prompt p{margin:0 0 10px}
+.big{font:700 22px/1.2 "Barlow Condensed",sans-serif}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;color:var(--mut)}
+thead th{font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--ink)}
+td.w{color:var(--yel);font-weight:600}
+.log{list-style:none;padding:0;margin:0}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log li span:first-child{flex:none;width:72px;font:700 14px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mut);padding-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log li.score{color:var(--yel)}.log li.bad span:last-child{color:#ffb3a3}
+.setup{max-width:520px}
+.setup label{display:block;margin:14px 0 6px;color:var(--mut);font-weight:600}
+.setup input,.setup select{width:100%;min-height:48px;padding:8px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#0a2314}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--yel);color:#14200f}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.mod{background:#123c24;border-radius:16px;padding:18px;width:min(440px,100%)}
+.mod h3{margin-top:0;color:var(--ink)}
+.mod input{width:100%;min-height:48px;font-size:20px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0a2314;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Football Dice</h1><nav id="nav"></nav></header>
+<main id="app"><p>Loading the scoreboard…</p></main>
+</div>
+<div id="ovl"></div>
+<script>
+{
+const PHOTO=[
+['NG','2','5','2','6','NG','','','','','',''],
+['TD','TO','3','14','3','6','','','','','',''],
+['1','2','5','1','-3','NG','','','','','',''],
+['','4','3','-3','7','5','','','','','',''],
+['1','HOLD','1','FS','9','-1','','','','','',''],
+['2','3','4','2','8','2','','','','','','']];
+const KICK=['15','20','25','30','35','40','45','50','55','60','65','BLK'];
+const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0});
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let C=ls.get('fd.chart');
+if(!C||!C.p)C={p:PHOTO.map(r=>r.slice()),k:KICK.slice()};
+let S=null,tab='game',undo=[],setupN=5,tmr=null;
+const app=document.getElementById('app'),ovl=document.getElementById('ovl');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nm=t=>esc(S.names[t]);
+const ord=n=>['1st','2nd','3rd','4th'][n-1]||n+'th';
+const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
+const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
+const save=()=>{ls.set('fd.game',S);ls.set('fd.chart',C)};
+function log(t,team,k){S.log.push({t,team,k:k||''})}
+function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();fn();save();render()}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
+
+/* ---------- rules engine ---------- */
+function fresh(names,N,first){return{names,N,score:[0,0],to:[3,3],blz:[5,5],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
+const firstDown=()=>{S.down=1;S.tgt=Math.min(S.pos+10,100)};
+function startPoss(t,pos){S.off=t;S.pos=pos;firstDown();S.phase='play';S.tos=false;S.hold=null}
+function endPoss(t){
+  S.poss[t]++;const L=S.N+S.ot;
+  if(S.poss[0]>=L&&S.poss[1]>=L){
+    if(S.score[0]!==S.score[1]){S.phase='over';const w=S.score[0]>S.score[1]?0:1;log(`Final whistle: ${S.names[w]} win ${S.score[w]}–${S.score[1-w]}`,w,'score')}
+    else{S.ot++;S.to=[1,1];S.blz=[1,1];S.aud=[1,1];S.phase='otstart';log('Tied after regulation: overtime',null,'score')}
+    return true}
+  return false}
+function turnover(kind){const o=S.off;if(kind==='dn')S.st[o].dn++;else S.st[o].tov++;if(endPoss(o))return;startPoss(1-o,100-S.pos)}
+function td(t){S.off=t;S.score[t]+=6;S.st[t].td++;S.phase='pat'}
+function afterScore(t){S.rr=null;if(endPoss(t))return;S.off=t;S.pos=50;S.phase='kickoff'}
+function sit(){const d=S.tgt>=100?'Goal':S.tgt-S.pos;return `${ord(S.down)} & ${d} at ${yl(S.pos)}`}
+function lab(v){if(v==='')return '?';if(v==='NG')return 'NG';if(v==='HOLD')return 'HLD';if(v==='FS')return 'FS';if(v==='FUM')return 'FUM';if(v==='BLK')return 'BLK';if(v==='TD'||v==='TO')return v;const n=+v;return n<0?'−'+(-n):String(n)}
+function words(v){return {NG:'No gain',TD:'Touchdown',TO:'TO',HOLD:'Offensive holding',FS:'False start',FUM:'Fumble','':'Not set'}[v]??(+v<0?`${-v} yd loss`:`${v} yds`)}
+function cls(v){if(v==='')return 'e';if(v==='TD')return 'td';if(v==='TO')return 'to';if(v==='NG')return 'ng';if(v==='HOLD'||v==='FS'||v==='FUM'||+v<0)return 'y';return ''}
+
+function gain(n,pre,note){
+  const o=S.off,s=S.st[o],txt=(n===0?'no gain':n>0?`+${n}`:`−${-n}`)+(note||'');
+  s.pl++;s.yds+=n;if(n>=10)s.big++;if(n>s.lng)s.lng=n;S.pos+=n;
+  if(S.pos>=100){if(S.down===3)s.c3++;log(`${pre}: ${txt}, TOUCHDOWN`,o,'score');td(o);return}
+  if(S.pos>=S.tgt){if(S.down===3)s.c3++;s.fd++;firstDown();log(`${pre}: ${txt}, first down`,o);return}
+  S.down++;
+  if(S.down>4){log(`${pre}: ${txt}, turnover on downs`,o,'bad');turnover('dn');return}
+  log(`${pre}: ${txt}`,o)}
+function scrim(v){
+  const o=S.off,s=S.st[o],p=S.pos,pre=sit();
+  if(v==='TO'){if(S.to[o]>0){S.phase='toq';return}log(`${pre}: TO rolled, no timeouts left: turnover`,o,'bad');S.tos=false;turnover('to');return}
+  if(v==='HOLD'){S.phase='holdq';return}
+  if(v==='FUM'){S.fctx='scrim';S.phase='fum';return}
+  S.tos=false;
+  if(v==='FS'){const l=Math.min(5,Math.floor(p/2));S.pos-=l;s.pen++;s.peny+=l;log(`${pre}: false start, −${l}, replay the down`,o,'bad');return}
+  if(S.down===3)s.a3++;
+  if(v==='TD'){gain(100-p,pre);return}
+  let n=v==='NG'?0:+v,note='';
+  if(p+n>100||p+n<0){note=` (rolled ${lab(v)}, exact-yardage rule)`;n=0}
+  gain(n,pre,note)}
+function acceptHold(){
+  const o=S.off,s=S.st[o],l=Math.min(10,Math.floor(S.pos/2)),pre=sit();
+  S.pos-=l;s.pen++;s.peny+=l;S.tos=false;S.hold=null;S.phase='play';S.down++;
+  if(S.down>4){log(`${pre}: offensive holding −${l}, turnover on downs`,o,'bad');turnover('dn');return}
+  log(`${pre}: offensive holding, −${l}`,o,'bad')}
+function ret(v){
+  const k=S.off,r=1-k,s=S.st[r],sp=S.spot,what=S.kind==='ko'?'kick return':'punt return';S.rr=null;
+  if(v==='TO'){s.tov++;log(`${S.names[r]} ${what}: TO, automatic turnover`,r,'bad');if(endPoss(r))return;startPoss(k,100-sp);return}
+  if(v==='FUM'){S.fctx='ret';S.phase='fum';return}
+  if(v==='HOLD'||v==='FS'){const l=Math.min(v==='HOLD'?10:5,Math.floor(sp/2));s.pen++;s.peny+=l;log(`${S.names[r]} ${what}: ${words(v).toLowerCase()}, −${l}`,r,'bad');startPoss(r,sp-l);return}
+  if(v==='TD'){s.ret+=100-sp;log(`${S.names[r]} ${what}: TOUCHDOWN from ${yl(sp)}`,r,'score');td(r);return}
+  let n=v==='NG'?0:+v;if(sp+n>100||sp+n<0)n=0;
+  s.ret+=n;
+  if(sp+n===100){log(`${S.names[r]} ${what}: ${n} yds, TOUCHDOWN`,r,'score');td(r);return}
+  log(`${S.names[r]} ${what}: ${n>0?n+' yds':n<0?(-n)+' yd loss':'no gain'}, ball at ${yl(sp+n)}`,r);startPoss(r,sp+n)}
+
+/* ---------- actions ---------- */
+const A={
+  cell(r,c){
+    const v=C.p[r][c];if(v===''){edit(r,c,true);return}
+    if(S.phase==='kret'||S.phase==='pret'){act(()=>ret(v));return}
+    if(S.phase!=='play')return;
+    if(S.hold){act(()=>{S.hold.v=v;S.phase='holdrr'});return}
+    act(()=>{S.rr=snap();scrim(v)})},
+  kick(c){
+    if(c===11){toast('Rolled 12: the ball fell off the tee. Reroll!');return}
+    const v=+C.k[c];if(!(v>0)){edit(-1,c,false);return}
+    act(()=>{S.rr=null;const k=S.off,r=1-k,land=50+v;
+      if(land>=100){log(`${S.names[k]} kick off ${v} yds: touchback`,k);startPoss(r,25)}
+      else{S.spot=100-land;S.kind='ko';S.phase='kret';log(`${S.names[k]} kick off ${v} yds to ${S.names[r]} ${yl(S.spot)}`,k)}})},
+  punt(c){
+    const v=C.k[c];if(v===''){edit(-1,c,false);return}
+    act(()=>{const o=S.off,r=1-o,s=S.st[o],p=S.pos;S.rr=null;s.pu++;
+      if(v==='BLK'){log(`${S.names[o]} punt from ${yl(p)}: BLOCKED`,o,'bad');if(endPoss(o))return;S.off=o;S.spot=100-p;S.kind='blk';S.phase='pret';return}
+      const n=+v,land=p+n;s.puy+=n;
+      if(land>=100){log(`${S.names[o]} punt ${n} yds: touchback`,o);if(endPoss(o))return;startPoss(r,20);return}
+      log(`${S.names[o]} punt ${n} yds to ${S.names[r]} ${yl(100-land)}`,o);if(endPoss(o))return;S.off=o;S.spot=100-land;S.kind='punt';S.phase='pret'})},
+  fg(n){act(()=>{const o=S.off,s=S.st[o],y=100-S.pos,need=y<=34?2:y<=43?3:4;s.fga++;S.rr=null;S.tos=false;
+    if(n>=need){s.fgm++;S.score[o]+=3;log(`Field goal from ${yl(S.pos)}: GOOD (rolled ${n})`,o,'score');afterScore(o)}
+    else{log(`Field goal from ${yl(S.pos)}: MISSED (rolled ${n}, needed ${need}+)`,o,'bad');if(endPoss(o))return;startPoss(1-o,100-S.pos)}})},
+  xp(n){act(()=>{const o=S.off,s=S.st[o];s.xpa++;if(n>=2){s.xpm++;S.score[o]++;log(`Extra point GOOD`,o,'score')}else log(`Extra point MISSED`,o,'bad');afterScore(o)})},
+  tp(n){act(()=>{const o=S.off,s=S.st[o];s.tpa++;if(n%2===0){s.tpm++;S.score[o]+=2;log(`Two-point try GOOD`,o,'score')}else log(`Two-point try NO GOOD`,o,'bad');afterScore(o)})},
+  go(ph){act(()=>{S.phase=ph})},
+  fair(){act(()=>{const r=1-S.off;log(`${S.names[r]} fair catch: ball at own 25`,r);startPoss(r,25)})},
+  take(){act(()=>{const r=1-S.off;log(`${S.names[r]} take over at ${yl(S.spot)}`,r);startPoss(r,S.spot)})},
+  useTO(){act(()=>{const o=S.off;
+    if(S.tos){log(`${S.names[o]} second timeout in a row: turnover`,o,'bad');S.tos=false;S.to[o]--;S.st[o].tou++;turnover('to');return}
+    S.to[o]--;S.st[o].tou++;S.tos=true;S.phase='play';log(`${sit()}: TO rolled, ${S.names[o]} timeout, replay the down`,o)})},
+  eatTO(){act(()=>{log(`${sit()}: TO, turnover`,S.off,'bad');S.tos=false;turnover('to')})},
+  holdOk(){act(acceptHold)},
+  holdRe(){act(()=>{S.hold={};S.phase='play';log(`Holding on ${S.names[S.off]}: defense makes them reroll`,1-S.off)})},
+  holdNew(){act(()=>{const v=S.hold.v;S.hold=null;S.phase='play';scrim(v)})},
+  fumO(){act(()=>{if(S.fctx==='ret'){const r=1-S.off;log(`${S.names[r]} fumble on the return, recovered`,r);startPoss(r,S.spot);return}
+    S.phase='play';S.tos=false;if(S.down===3)S.st[S.off].a3++;gain(0,sit(),' (fumble, offense recovered)')})},
+  fumD(){act(()=>{if(S.fctx==='ret'){const k=S.off,r=1-k;S.st[r].tov++;log(`${S.names[r]} fumble on the return, ${S.names[k]} recover`,r,'bad');if(endPoss(r))return;startPoss(k,100-S.spot);return}
+    log(`${sit()}: FUMBLE, ${S.names[1-S.off]} recover`,S.off,'bad');S.tos=false;turnover('fum')})},
+  onOk(){act(()=>{const k=S.off;log(`${S.names[k]} onside kick: RECOVERED at the 50`,k,'score');startPoss(k,50)})},
+  onNo(){act(()=>{const k=S.off;log(`${S.names[k]} onside kick failed: ${S.names[1-k]} ball at the 50`,k,'bad');startPoss(1-k,50)})},
+  reroll(){act(()=>{const r=S.rr,o=r.off,clock=S.clock,was=r.tos;S=r;S.clock=clock;S.rr=null;S.to[o]--;S.st[o].tou++;
+    if(was){log(`${S.names[o]} second timeout in a row: turnover`,o,'bad');S.tos=false;turnover('to');return}
+    S.tos=true;log(`${S.names[o]} timeout: last roll erased, replay ${ord(S.down)} down`,o)})},
+  blz(t){act(()=>{S.blz[t]--;S.st[t].bz++;log(`${S.names[t]} blitz`,t)})},
+  aud(t){act(()=>{S.aud[t]--;S.st[t].au++;log(`${S.names[t]} audible${t===S.off?' (offense)':' (defense)'}`,t)})},
+  ot(w){act(()=>{S.off=1-w;S.pos=50;S.phase='kickoff';log(`Overtime ${S.ot}: ${S.names[w]} won the dice-off and receive`,w)})},
+  undo(){if(!undo.length)return;S=JSON.parse(undo.pop());save();render()},
+  clock(){const c=S.clock,now=Date.now();if(c.run){c.left=Math.max(0,c.left-(now-c.t0));c.run=false}else{if(c.left<=0)c.left=120000;c.t0=now;c.run=true}save();render()},
+  clockReset(){S.clock={left:120000,run:false,t0:0};save();render()},
+  tab(t){tab=t;render()},
+  newGame(){ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Start a new game?</h3><p>The current score and stats will be cleared. Your Stats Chart stays saved.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div></div></div>`},
+  reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
+  close(){ovl.innerHTML=''},
+  n(v){setupN=v;render()},
+  start(){const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
+    S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];log(`${S.names[f]} won the opening roll and receive`,f);save();render()},
+  edit(r,c){edit(r,c,false)},
+  restore(){C={p:PHOTO.map(r=>r.slice()),k:KICK.slice()};save();render();toast('Chart restored to the photo reading')}
+};
+
+/* ---------- chart editor ---------- */
+let ed=null;
+function edit(r,c,then){
+  ed={r,c,then};const k=r<0,cur=k?C.k[c]:C.p[r][c];
+  const opts=k?[['BLK','Blocked punt']]:[['NG','No gain'],['TD','Touchdown'],['TO','TO'],['HOLD','Holding −10'],['FS','False start −5'],['FUM','Fumble']];
+  ovl.innerHTML=`<div class="ov"><div class="mod" role="dialog" aria-labelledby="edh">
+  <h3 id="edh">${k?`Kickoff / punt row, green ${c+1}`:`White ${r+1}, green ${c+1}`}</h3>
+  <p>${then?'This square isn’t in the app yet. Copy what your board says here, once, and it’s remembered.':'What does this square on your board say?'}</p>
+  <label for="edn">Yards (use a minus sign for a loss)</label>
+  <input id="edn" inputmode="numeric" pattern="-?[0-9]*" value="${/^-?\d+$/.test(cur)?cur:''}" placeholder="e.g. 7 or -3">
+  <div class="row">${opts.map(([v,t])=>`<button class="ghost" data-a="eset" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>
+  <div class="row"><button class="pri" data-a="esave">Save</button><button class="ghost" data-a="eclr">Clear</button><button class="ghost" data-a="close">Cancel</button></div></div></div>`;
+  setTimeout(()=>document.getElementById('edn')?.focus(),30)}
+function setCell(v){const {r,c,then}=ed;if(r<0)C.k[c]=v;else C.p[r][c]=v;ovl.innerHTML='';save();ed=null;
+  if(then&&v!==''&&S&&tab==='game')A.cell(r,c);else render()}
+A.eset=(el)=>setCell(el.dataset.v);
+A.esave=()=>{const x=document.getElementById('edn').value.trim().replace('−','-');if(!/^-?\d+$/.test(x)||+x===0){if(+x===0&&x!==''){setCell('NG');return}toast('Enter a number of yards, or pick a result');return}setCell(String(+x))};
+A.eclr=()=>setCell('');
+
+/* ---------- rendering ---------- */
+const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+const die=(n,a,good)=>`<button class="die${good?' g':''}" data-a="${a}" data-v="${n}" aria-label="Rolled ${n}${good?', good':''}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#151515"/>`).join('')}</svg></button>`;
+function chart(mode){
+  let h=`<div class="chart" role="grid" aria-label="Stats Chart: white die rows, green total columns"><span></span>`;
+  for(let c=0;c<12;c++)h+=`<span class="h">${c+1}</span>`;
+  C.p.forEach((row,r)=>{h+=`<span class="rh">${r+1}</span>`;row.forEach((v,c)=>{h+=`<button class="cl ${cls(v)}" data-a="${mode}" data-r="${r}" data-c="${c}" aria-label="White ${r+1}, green ${c+1}: ${words(v)}">${lab(v)}</button>`})});
+  return h+'</div>'}
+function krow(a,pos){return `<div class="krow">${C.k.map((v,c)=>{let sub='';
+  if(a==='kick')sub=c===11?'reroll':v===''?'set':(50+ +v>=100?'touchback':`to ${yl(100-(50+ +v))}`);
+  else sub=v==='BLK'?'blocked':v===''?'set':(pos+ +v>=100?'touchback':`to ${yl(100-(pos+ +v))}`);
+  return `<button data-a="${a}" data-c="${c}"><span>${c+1}: ${v==='BLK'?'BLK':v===''?'?':v}</span><small>${sub}</small></button>`}).join('')}</div>`}
+function field(){
+  let p=S.pos,t=S.tgt,team=S.off;
+  if(S.phase==='kret'||S.phase==='pret'){team=1-S.off;p=S.spot;t=null}
+  if(S.phase==='kickoff'||S.phase==='onside'){p=50;t=null}
+  const X=v=>10+0.8*(team===0?v:100-v);
+  let h=`<div class="field" aria-label="Ball at ${yl(p)}"><div class="ez l">${nm(0)}</div><div class="ez r">${nm(1)}</div>`;
+  for(let y=10;y<=90;y+=10)h+=`<div class="yd" style="left:${10+0.8*y}%"><span>${y>50?100-y:y}</span></div>`;
+  if(t!==null&&S.phase==='play')h+=`<div class="fdl" style="left:${X(t)}%"></div><div class="los" style="left:${X(p)}%"></div>`;
+  return h+`<div class="ball" style="left:${X(p)}%"></div></div>`}
+function team(t){const has=S.off===t&&!['over','otstart','kickoff','punt','onside'].includes(S.phase)&&!(S.phase==='kret'||S.phase==='pret');
+  const recv=(S.phase==='kret'||S.phase==='pret')&&S.off!==t;
+  return `<div class="tm${has||recv?' has':''}"><h2><i></i>${nm(t)}</h2><div class="pts">${S.score[t]}</div>
+  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Poss <b>${Math.min(S.poss[t],S.N+S.ot)}/${S.N+S.ot}</b></span></div></div>`}
+function clockTxt(){const c=S.clock,l=c.run?Math.max(0,c.left-(Date.now()-c.t0)):c.left,s=Math.ceil(l/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function panel(){
+  const o=S.off,d=1-o,ph=S.phase;
+  if(ph==='play'){
+    const y=100-S.pos,need=y<=34?2:y<=43?3:y<=46?4:0;
+    let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}${S.pos>=95?' · white die only is allowed (column 1)':''}</span></div>`;
+    if(S.hold)h+=`<div class="note">Holding: the defense asked for a reroll. Tap the new roll, then choose.</div>`;
+    h+=chart('cell')+`<div class="row"><button data-a="go" data-v="punt">Punt</button><button data-a="go" data-v="fg" ${need?'':'disabled'}>Field goal${need?` · need ${need}+`:' · out of range'}</button>`;
+    if(S.rr&&S.to[S.rr.off]>0&&!S.hold)h+=`<button data-a="reroll">${esc(S.names[S.rr.off])} timeout: erase last roll${S.rr.tos?' (2nd in a row = turnover)':''}</button>`;
+    h+=`</div><div class="row"><button class="ghost" data-a="blz" data-v="${d}" ${S.blz[d]?'':'disabled'}>${nm(d)} blitz</button><button class="ghost" data-a="aud" data-v="${o}" ${S.aud[o]?'':'disabled'}>${nm(o)} audible</button><button class="ghost" data-a="aud" data-v="${d}" ${S.aud[d]?'':'disabled'}>${nm(d)} audible</button></div>`;
+    return h}
+  if(ph==='kickoff')return `<div class="sit"><b>${nm(o)} kick off</b><span>from the 50 · roll 1 or 2 green dice</span></div>${krow('kick')}<div class="row"><button class="ghost" data-a="go" data-v="onside">Onside kick instead</button></div>`;
+  if(ph==='onside')return `<div class="prompt"><p class="big">${nm(o)} onside kick</p><p>Roll in order: white die 1, 2 or 3 → one green die 5 or 6 → one green die 5 or 6 again. Make all three to keep the ball at the 50.</p><div class="row"><button class="pri" data-a="onOk">Made all three</button><button class="bad" data-a="onNo">Missed one</button><button class="ghost" data-a="go" data-v="kickoff">Back</button></div></div>`;
+  if(ph==='kret'||ph==='pret'){const r=1-o,blk=S.kind==='blk';
+    return `<div class="sit"><b>${nm(r)} ${blk?'recover the blocked punt':ph==='kret'?'receive the kickoff':'receive the punt'}</b><span>ball at ${yl(S.spot)}</span></div>
+    <div class="row">${ph==='kret'?`<button class="pri" data-a="fair">Fair catch: own 25</button>`:`<button class="pri" data-a="take">Take it at ${yl(S.spot)}</button>`}</div>
+    <h3>Or return it: tap the roll</h3>${chart('cell')}`}
+  if(ph==='punt')return `<div class="sit"><b>${nm(o)} punt</b><span>from ${yl(S.pos)} · roll 1 or 2 green dice</span></div>${krow('punt',S.pos)}<div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div>`;
+  if(ph==='fg'){const y=100-S.pos,need=y<=34?2:y<=43?3:4;return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
+  if(ph==='pat')return `<div class="prompt"><p class="big">${nm(o)} touchdown! Try for 1 or 2</p><h3>Extra point: 2–6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'xp',n>=2)).join('')}</div><h3>Two-point try: 2, 4, 6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'tp',n%2===0)).join('')}</div></div>`;
+  if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>${nm(o)} can spend a timeout to erase it and replay the down, or it becomes a turnover.${S.tos?' They just used a timeout, so a second one in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-a="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="eatTO">Turnover</button></div></div>`;
+  if(ph==='holdq')return `<div class="prompt"><p class="big">Offensive holding on ${nm(o)}</p><p>Lose ${Math.min(10,Math.floor(S.pos/2))} yards, or ${nm(d)} can make them reroll and then pick.</p><div class="row"><button class="pri" data-a="holdOk">Accept the penalty</button><button data-a="holdRe">${nm(d)}: reroll</button></div></div>`;
+  if(ph==='holdrr')return `<div class="prompt"><p class="big">The reroll: ${words(S.hold.v)}</p><p>${nm(d)} decide.</p><div class="row"><button class="pri" data-a="holdNew">Take the reroll</button><button data-a="holdOk">Enforce holding (−${Math.min(10,Math.floor(S.pos/2))})</button></div></div>`;
+  if(ph==='fum'){const holder=S.fctx==='ret'?1-o:o;return `<div class="prompt"><p class="big">Fumble by ${nm(holder)}!</p><p>Each team rolls a die. High roll recovers; reroll ties.</p><div class="row"><button class="pri" data-a="fumO">${nm(holder)} recover</button><button class="bad" data-a="fumD">${nm(1-holder)} recover</button></div></div>`}
+  if(ph==='otstart')return `<div class="prompt"><p class="big">Tied! Overtime ${S.ot}</p><p>Each team gets 1 timeout, 1 blitz and 1 audible, and one possession. Roll a die each: who won?</p><div class="row"><button class="pri" data-a="ot" data-v="0">${nm(0)}</button><button class="pri" data-a="ot" data-v="1">${nm(1)}</button></div></div>`;
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="newGame">New game</button></div></div>`}
+  return ''}
+function stats(){
+  const f=(t,k)=>S.st[t][k],avg=(a,b)=>b?(a/b).toFixed(1):'–';
+  const rows=[
+    ['Points',t=>S.score[t],1],['Total yards',t=>f(t,'yds'),1],['Plays',t=>f(t,'pl')],['Yards per play',t=>avg(f(t,'yds'),f(t,'pl'))],
+    ['First downs',t=>f(t,'fd'),1],['3rd down',t=>`${f(t,'c3')}/${f(t,'a3')}`],['Big plays (10+)',t=>f(t,'big')],['Longest play',t=>f(t,'lng')],
+    ['Turnovers',t=>f(t,'tov'),-1],['Turnovers on downs',t=>f(t,'dn'),-1],['Touchdowns',t=>f(t,'td'),1],
+    ['Field goals',t=>`${f(t,'fgm')}/${f(t,'fga')}`],['Missed field goals',t=>f(t,'fga')-f(t,'fgm'),-1],['Extra points',t=>`${f(t,'xpm')}/${f(t,'xpa')}`],['Two-point tries',t=>`${f(t,'tpm')}/${f(t,'tpa')}`],
+    ['Punts (avg)',t=>`${f(t,'pu')} (${avg(f(t,'puy'),f(t,'pu'))})`],['Return yards',t=>f(t,'ret')],['Penalties',t=>`${f(t,'pen')} for ${f(t,'peny')}`],
+    ['Timeouts used',t=>f(t,'tou')],['Blitzes',t=>f(t,'bz')],['Audibles',t=>f(t,'au')],['Possessions',t=>S.poss[t]]];
+  return `<div class="scroll"><table><thead><tr><th></th><th>${nm(0)}</th><th>${nm(1)}</th></tr></thead><tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>`}
+function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
+function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
+  return `<div class="note">Columns 1–6 were read from a photo of the board: check them against yours. ${empty?`${empty} squares are still blank (marked ?). Fill them here, or just play: the app asks the first time you roll one.`:'Every square is filled in.'} Your three custom squares go here too.</div>
+  <h3>Plays · tap a square to change it</h3>${chart('edit')}
+  <h3>Kickoff / punt row</h3><div class="krow">${C.k.map((v,c)=>`<button data-a="edit" data-r="-1" data-c="${c}"><span>${c+1}</span><small>${v===''?'?':v==='BLK'?'Blocked':v+' yds'}</small></button>`).join('')}</div>
+  <div class="row"><button class="ghost" data-a="restore">Restore the photo reading</button></div>`}
+function setup(){
+  app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you.</p>
+  <label for="n0">First team</label><input id="n0" maxlength="16" value="Visitor">
+  <label for="n1">Second team</label><input id="n1" maxlength="16" value="Home">
+  <label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · about 20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · about 40 min</button></div>
+  <label for="first">Who won the opening roll (gets the ball first)?</label><select id="first"><option value="0">First team</option><option value="1">Second team</option></select>
+  <div class="row"><button class="pri" data-a="start">Kick off</button><button class="ghost" data-a="tab" data-v="chart">Check the Stats Chart</button></div></section>`}
+function render(){
+  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['chart','Chart']]:[['game','Setup'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
+  if(tab==='chart'){app.innerHTML=chartv();return}
+  if(!S){setup();return}
+  const top=`<section class="sb">${team(0)}<div class="mid"><button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small><button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button></div>${team(1)}</section>`;
+  const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
+  if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+tools;return}
+  if(tab==='log'){app.innerHTML=top+'<h3>Play by play</h3>'+logv()+tools;return}
+  app.innerHTML=top+field()+panel()+tools;
+  clearInterval(tmr);if(S.clock.run)tmr=setInterval(()=>{const b=document.querySelector('.clk');if(!b)return;b.textContent=clockTxt();if(clockTxt()==='0:00'){S.clock.run=false;S.clock.left=0;save();render();toast('Time!')}},250)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,f=A[a];if(!f)return;
+  if(a==='cell'||a==='edit')return f(+b.dataset.r,+b.dataset.c);
+  if(a==='kick'||a==='punt')return f(+b.dataset.c);
+  if(a==='eset')return f(b);
+  if(a==='tab'||a==='go')return f(b.dataset.v);
+  if(['fg','xp','tp','blz','aud','ot','n'].includes(a))return f(+b.dataset.v);
+  f()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='edn')A.esave();if(e.key==='Escape')A.close()});
+function boot(d){const g=d&&d.S!==undefined?d:null;if(g){S=g.S;tab=g.tab||'game';if(g.C)C=g.C}else{S=ls.get('fd.game')}render()}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.claude?.hot?.snapshot?.(()=>({S,tab,C}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
