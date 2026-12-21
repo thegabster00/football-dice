@@ -70,6 +70,7 @@ nav button[aria-current=true]{background:var(--panel);color:var(--ink)}
 .cl{min-height:44px;padding:2px 0;border-radius:6px;background:var(--turf);font:700 14px/1 "Barlow Condensed",sans-serif;color:#fff}
 .cl.td{color:var(--red)}.cl.to{color:#0a0a0a;background:#9fb9a7}.cl.y{color:var(--yel)}.cl.e{background:transparent;border:1px dashed #4d7a5d;color:#86a893}
 .cl.ng{color:var(--yel)}
+.cl.cu{box-shadow:inset 0 0 0 2px var(--yel)}
 .cl:hover:not(:disabled){filter:brightness(1.2)}
 .krow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .krow button{display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:6px 2px}
@@ -113,18 +114,22 @@ td.w{color:var(--yel);font-weight:600}
 <div id="ovl"></div>
 <script>
 {
+// The printed Stats Chart: rows are the white die, columns the green total. '' = a custom square.
 const PHOTO=[
-['NG','2','5','2','6','NG','','','','','',''],
-['TD','TO','3','14','3','6','','','','','',''],
-['1','2','5','1','-3','NG','','','','','',''],
-['','4','3','-3','7','5','','','','','',''],
-['1','HOLD','1','FS','9','-1','','','','','',''],
-['2','3','4','2','8','2','','','','','','']];
+['NG','2','5','2','6','NG','TD','4','2','41','','5'],
+['TD','TO','3','14','3','6','4','','10','-2','16','24'],
+['1','2','5','1','-3','NG','6','18','5','TO','NG','6'],
+['','4','3','-3','7','5','2','NG','TD','7','1','NG'],
+['1','HOLD','1','FS','9','-1','11','10','3','NG','12','22'],
+['2','3','4','2','8','2','NG','8','TO','13','HOLD','4']];
+const CUSTOM=[[0,10],[1,7],[3,0]];
+const isCu=(r,c)=>CUSTOM.some(([a,b])=>a===r&&b===c);
 const KICK=['15','20','25','30','35','40','45','50','55','60','65','BLK'];
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let C=ls.get('fd.chart');
-if(!C||!C.p)C={p:PHOTO.map(r=>r.slice()),k:KICK.slice()};
+if(!C||!C.p)C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};
+if(C.v!==2){C.p.forEach((row,r)=>row.forEach((v,c)=>{if(v===''&&PHOTO[r][c]!=='')row[c]=PHOTO[r][c]}));C.v=2}
 let S=null,tab='game',undo=[],setupN=5,tmr=null;
 const app=document.getElementById('app'),ovl=document.getElementById('ovl');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -249,9 +254,9 @@ const A={
   close(){ovl.innerHTML=''},
   n(v){setupN=v;render()},
   start(){const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
-    S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];log(`${S.names[f]} won the opening roll and receive`,f);save();render()},
+    CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];log(`${S.names[f]} won the opening roll and receive`,f);save();render()},
   edit(r,c){edit(r,c,false)},
-  restore(){C={p:PHOTO.map(r=>r.slice()),k:KICK.slice()};save();render();toast('Chart restored to the photo reading')}
+  restore(){const cu=CUSTOM.map(([r,c])=>C.p[r][c]);C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>C.p[r][c]=cu[i]);save();render();toast('Chart restored to the printed board')}
 };
 
 /* ---------- chart editor ---------- */
@@ -279,7 +284,7 @@ const die=(n,a,good)=>`<button class="die${good?' g':''}" data-a="${a}" data-v="
 function chart(mode){
   let h=`<div class="chart" role="grid" aria-label="Stats Chart: white die rows, green total columns"><span></span>`;
   for(let c=0;c<12;c++)h+=`<span class="h">${c+1}</span>`;
-  C.p.forEach((row,r)=>{h+=`<span class="rh">${r+1}</span>`;row.forEach((v,c)=>{h+=`<button class="cl ${cls(v)}" data-a="${mode}" data-r="${r}" data-c="${c}" aria-label="White ${r+1}, green ${c+1}: ${words(v)}">${lab(v)}</button>`})});
+  C.p.forEach((row,r)=>{h+=`<span class="rh">${r+1}</span>`;row.forEach((v,c)=>{h+=`<button class="cl ${cls(v)}${isCu(r,c)?' cu':''}" data-a="${mode}" data-r="${r}" data-c="${c}" aria-label="White ${r+1}, green ${c+1}${isCu(r,c)?' (custom)':''}: ${words(v)}">${lab(v)}</button>`})});
   return h+'</div>'}
 function krow(a,pos){return `<div class="krow">${C.k.map((v,c)=>{let sub='';
   if(a==='kick')sub=c===11?'reroll':v===''?'set':(50+ +v>=100?'touchback':`to ${yl(100-(50+ +v))}`);
@@ -337,12 +342,13 @@ function stats(){
   return `<div class="scroll"><table><thead><tr><th></th><th>${nm(0)}</th><th>${nm(1)}</th></tr></thead><tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>`}
 function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
-  return `<div class="note">Columns 1–6 were read from a photo of the board: check them against yours. ${empty?`${empty} squares are still blank (marked ?). Fill them here, or just play: the app asks the first time you roll one.`:'Every square is filled in.'} Your three custom squares go here too.</div>
+  const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
+  return `<div class="note">This is the printed board. The three squares outlined in yellow are this game's custom squares: they clear at every new game. ${open?`${open} still blank (marked ?): set them here, or just play and the app asks the first time one is rolled.`:'All three are set for this game.'}</div>
   <h3>Plays · tap a square to change it</h3>${chart('edit')}
   <h3>Kickoff / punt row</h3><div class="krow">${C.k.map((v,c)=>`<button data-a="edit" data-r="-1" data-c="${c}"><span>${c+1}</span><small>${v===''?'?':v==='BLK'?'Blocked':v+' yds'}</small></button>`).join('')}</div>
-  <div class="row"><button class="ghost" data-a="restore">Restore the photo reading</button></div>`}
+  <div class="row"><button class="ghost" data-a="restore">Restore the printed board</button></div>`}
 function setup(){
-  app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you.</p>
+  app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you. The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled.</p>
   <label for="n0">First team</label><input id="n0" maxlength="16" value="Visitor">
   <label for="n1">Second team</label><input id="n1" maxlength="16" value="Home">
   <label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · about 20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · about 40 min</button></div>
