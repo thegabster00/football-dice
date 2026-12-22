@@ -105,6 +105,11 @@ td.w{color:var(--yel);font-weight:600}
 .mod{background:#123c24;border-radius:16px;padding:18px;width:min(440px,100%)}
 .mod h3{margin-top:0;color:var(--ink)}
 .mod input{width:100%;min-height:48px;font-size:20px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0a2314;margin-bottom:10px}
+.cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.tdb{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:21;pointer-events:none;text-align:center;background:rgba(6,19,11,.85);border:3px solid var(--yel);border-radius:18px;padding:16px 28px;animation:tdb 2.6s ease forwards}
+.tdb b{display:block;font:400 clamp(34px,8vw,64px)/1 Graduate,serif;color:var(--yel);text-transform:uppercase}.tdb span{display:block;font:700 24px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:6px}
+@keyframes tdb{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tdb{animation:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
 .lb th,.lb td{white-space:nowrap}.lb tbody tr{cursor:pointer}.lb tbody tr:hover,.lb tr.on{background:#123f26}.lb td:first-child{color:var(--ink);font-weight:600}
@@ -150,7 +155,15 @@ const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
 const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
 const save=()=>{ls.set('fd.game',S);ls.set('fd.chart',C)};
 function log(t,team,k){S.log.push({t,team,k:k||''})}
-function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();fn();syncHist();save();render()}
+function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party(S.names[S.off])}
+function party(who){
+  const b=document.createElement('div');b.className='tdb';b.innerHTML=`<b>Touchdown</b><span></span>`;b.querySelector('span').textContent=who;document.body.append(b);setTimeout(()=>b.remove(),2600);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=document.createElement('canvas'),x=c.getContext('2d'),r=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.className='cf';c.width=W*r;c.height=H*r;x.scale(r,r);document.body.append(c);
+  const cols=['#f3e13b','#ff5b3d','#ffffff','#7be07f','#8b4513'],P=Array.from({length:170},(_,i)=>({x:W*(i%2?.15:.85),y:H*.75,vx:(i%2?1:-1)*(2+Math.random()*7),vy:-(9+Math.random()*9),w:6+Math.random()*6,h:8+Math.random()*8,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[i%cols.length]}));
+  const t0=performance.now();
+  (function f(t){x.clearRect(0,0,W,H);for(const p of P){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*2)));x.restore()}
+    if(t-t0<3200)requestAnimationFrame(f);else c.remove()})(t0)}
 /* ---------- game history ---------- */
 let H=ls.get('fd.history');if(!Array.isArray(H))H=[];
 const key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
@@ -163,13 +176,19 @@ function toast(m){const d=document.createElement('div');d.className='toast';d.te
 
 /* ---------- rules engine ---------- */
 function fresh(names,N,first){return{gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names,N,score:[0,0],to:[3,3],blz:[5,5],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
+// Yard line on the opponent's side -> lowest white-die roll that's good (0 = out of range).
+const fgNeed=y=>y<=34?2:y<=43?3:y<=46?4:y<=50?5:0;
 const firstDown=()=>{S.down=1;S.tgt=Math.min(S.pos+10,100)};
 function startPoss(t,pos){S.off=t;S.pos=pos;firstDown();S.phase='play';S.tos=false;S.hold=null}
+// Each team's possession limit, plus any bonus possessions won with an onside kick.
+const lim=t=>S.N+S.ot+((S.bonus&&S.bonus[t])||0);
+const left=t=>Math.max(0,lim(t)-S.poss[t]);
+const allUsed=()=>S.poss[0]>=lim(0)&&S.poss[1]>=lim(1);
+function finish(){S.phase='over';S.last=false;const w=S.score[0]>S.score[1]?0:1;log(`Final whistle: ${S.names[w]} win ${S.score[w]}–${S.score[1-w]}`,w,'score')}
 function endPoss(t){S.poss[t]++;return checkOver()}
 function checkOver(){
-  const L=S.N+S.ot;
-  if(S.poss[0]>=L&&S.poss[1]>=L){
-    if(S.score[0]!==S.score[1]){S.phase='over';const w=S.score[0]>S.score[1]?0:1;log(`Final whistle: ${S.names[w]} win ${S.score[w]}–${S.score[1-w]}`,w,'score')}
+  if(allUsed()){
+    if(S.score[0]!==S.score[1])finish()
     else{S.ot++;S.to=[1,1];S.blz=[1,1];S.aud=[1,1];S.phase='otstart';log('Tied after regulation: overtime',null,'score')}
     return true}
   return false}
@@ -180,7 +199,10 @@ function defTD(loser){const w=1-loser;S.st[loser].tov++;S.poss[loser]++;S.hold=n
 // A square can carry a name: "TYPE|Name", e.g. "P6|Pick 6" or "TD|Hail Mary".
 const T=v=>v.split('|')[0],LB=v=>v.includes('|')?v.slice(v.indexOf('|')+1):'';
 const BASE={NG:'No gain',TD:'Touchdown',TO:'TO',HOLD:'Offensive holding',FS:'False start',FUM:'Fumble',P6:'Pick 6: defense scores',HDG:'Half the distance to the goal','1ST':'First down','':'Not set'};
-function afterScore(t){S.rr=null;if(S.noPoss){S.noPoss=false;if(checkOver())return}else if(endPoss(t))return;S.off=t;S.pos=50;S.phase='kickoff'}
+function afterScore(t){S.rr=null;if(S.noPoss)S.noPoss=false;else S.poss[t]++;
+  // Out of possessions but still behind: one last chance, an onside kick for a bonus possession.
+  if(allUsed()&&S.score[t]<S.score[1-t]){S.off=t;S.pos=50;S.phase='kickoff';S.last=true;log(`${S.names[t]} are out of possessions, down ${S.score[1-t]-S.score[t]}: onside kick or end the game`,t);return}
+  if(checkOver())return;S.off=t;S.pos=50;S.phase='kickoff'}
 function sit(){const d=S.tgt>=100?'Goal':S.tgt-S.pos;return `${ord(S.down)} & ${d} at ${yl(S.pos)}`}
 function lab(v){if(LB(v))return esc(LB(v).slice(0,10));v=T(v);if(v==='P6')return 'PICK 6';if(v==='HDG')return 'HDG';if(v==='1ST')return '1ST';if(v==='')return '?';if(v==='NG')return 'NG';if(v==='HOLD')return 'HLD';if(v==='FS')return 'FS';if(v==='FUM')return 'FUM';if(v==='BLK')return 'BLK';if(v==='TD'||v==='TO')return v;const n=+v;return n<0?'−'+(-n):String(n)}
 function words(v){const t=T(v),l=LB(v),b=BASE[t]??(+t<0?`${-t} yd loss`:`${t} yds`);return l?`${esc(l)} (${b})`:b}
@@ -249,7 +271,7 @@ const A={
       const n=+v,land=p+n;s.puy+=n;
       if(land>=100){log(`${S.names[o]} punt ${n} yds: touchback`,o);if(endPoss(o))return;startPoss(r,20);return}
       log(`${S.names[o]} punt ${n} yds to ${S.names[r]} ${yl(100-land)}`,o);if(endPoss(o))return;S.off=o;S.spot=100-land;S.kind='punt';S.phase='pret'})},
-  fg(n){act(()=>{const o=S.off,s=S.st[o],y=100-S.pos,need=y<=34?2:y<=43?3:4;s.fga++;S.rr=null;S.tos=false;
+  fg(n){act(()=>{const o=S.off,s=S.st[o],y=100-S.pos,need=fgNeed(y);s.fga++;S.rr=null;S.tos=false;
     if(n>=need){s.fgm++;S.score[o]+=3;log(`Field goal from ${yl(S.pos)}: GOOD (rolled ${n})`,o,'score');afterScore(o)}
     else{log(`Field goal from ${yl(S.pos)}: MISSED (rolled ${n}, needed ${need}+)`,o,'bad');if(endPoss(o))return;startPoss(1-o,100-S.pos)}})},
   xp(n){act(()=>{const o=S.off,s=S.st[o];s.xpa++;if(n>=2){s.xpm++;S.score[o]++;log(`Extra point GOOD`,o,'score')}else log(`Extra point MISSED`,o,'bad');afterScore(o)})},
@@ -268,8 +290,10 @@ const A={
     S.phase='play';S.tos=false;if(S.down===3)S.st[S.off].a3++;gain(0,sit(),' (fumble, offense recovered)')})},
   fumD(){act(()=>{if(S.fctx==='ret'){const k=S.off,r=1-k;S.st[r].tov++;log(`${S.names[r]} fumble on the return, ${S.names[k]} recover`,r,'bad');if(endPoss(r))return;startPoss(k,100-S.spot);return}
     log(`${sit()}: FUMBLE, ${S.names[1-S.off]} recover`,S.off,'bad');S.tos=false;turnover('fum')})},
-  onOk(){act(()=>{const k=S.off;log(`${S.names[k]} onside kick: RECOVERED at the 50`,k,'score');startPoss(k,50)})},
-  onNo(){act(()=>{const k=S.off;log(`${S.names[k]} onside kick failed: ${S.names[1-k]} ball at the 50`,k,'bad');startPoss(1-k,50)})},
+  onOk(){act(()=>{const k=S.off;S.bonus=S.bonus||[0,0];S.bonus[k]++;S.last=false;log(`${S.names[k]} onside kick: RECOVERED at the 50, bonus possession`,k,'score');startPoss(k,50)})},
+  onNo(){act(()=>{const k=S.off,r=1-k;S.last=false;if(S.poss[r]>=lim(r)){S.bonus=S.bonus||[0,0];S.bonus[r]++}log(`${S.names[k]} onside kick failed: ${S.names[r]} ball at the 50`,k,'bad');startPoss(r,50)})},
+  concede(){act(()=>{log(`${S.names[S.off]} decline the onside kick`,S.off);S.last=false;finish()})},
+  kneel(){act(()=>{const o=S.off;S.poss[o]++;log(`${S.names[o]} kneel it out`,o);finish()})},
   reroll(){act(()=>{const r=S.rr,o=r.off,clock=S.clock,was=r.tos;S=r;S.clock=clock;S.rr=null;S.to[o]--;S.st[o].tou++;
     if(was){log(`${S.names[o]} second timeout in a row: turnover`,o,'bad');S.tos=false;turnover('to');return}
     S.tos=true;log(`${S.names[o]} timeout: last roll erased, replay ${ord(S.down)} down`,o)})},
@@ -366,26 +390,28 @@ function field(){
 function team(t){const has=S.off===t&&!['over','otstart','kickoff','punt','onside'].includes(S.phase)&&!(S.phase==='kret'||S.phase==='pret');
   const recv=(S.phase==='kret'||S.phase==='pret')&&S.off!==t;
   return `<div class="tm${has||recv?' has':''}"><h2><i></i>${nm(t)}</h2><div class="pts">${S.score[t]}</div>
-  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Poss <b>${Math.min(S.poss[t],S.N+S.ot)}/${S.N+S.ot}</b></span></div></div>`}
+  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span></div></div>`}
 function clockTxt(){const c=S.clock,l=c.run?Math.max(0,c.left-(Date.now()-c.t0)):c.left,s=Math.ceil(l/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 function panel(){
   const o=S.off,d=1-o,ph=S.phase;
   if(ph==='play'){
-    const y=100-S.pos,need=y<=34?2:y<=43?3:y<=46?4:0;
+    const y=100-S.pos,need=fgNeed(y);
     let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}${S.pos>=95?' · white die only is allowed (column 1)':''}</span></div>`;
+    if(S.score[o]>S.score[d]&&left(d)===0)h+=`<div class="note">${nm(d)} have no possessions left. <button class="pri" data-a="kneel" style="margin-left:8px">Kneel it out: end the game</button></div>`;
     if(S.hold)h+=`<div class="note">Holding: the defense asked for a reroll. Tap the new roll, then choose.</div>`;
     h+=chart('cell')+`<div class="row"><button data-a="go" data-v="punt">Punt</button><button data-a="go" data-v="fg" ${need?'':'disabled'}>Field goal${need?` · need ${need}+`:' · out of range'}</button>`;
     if(S.rr&&S.to[S.rr.off]>0&&!S.hold)h+=`<button data-a="reroll">${esc(S.names[S.rr.off])} timeout: erase last roll${S.rr.tos?' (2nd in a row = turnover)':''}</button>`;
     h+=`</div><div class="row"><button class="ghost" data-a="blz" data-v="${d}" ${S.blz[d]?'':'disabled'}>${nm(d)} blitz</button><button class="ghost" data-a="aud" data-v="${o}" ${S.aud[o]?'':'disabled'}>${nm(o)} audible</button><button class="ghost" data-a="aud" data-v="${d}" ${S.aud[d]?'':'disabled'}>${nm(d)} audible</button></div>`;
     return h}
+  if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">${nm(o)} are out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick to earn a bonus possession. Miss it and ${nm(d)} get the ball at the 50 and can kneel it out.</p><div class="row"><button class="pri" data-a="go" data-v="onside">Try the onside kick</button><button class="ghost" data-a="concede">End the game</button></div></div>`;
   if(ph==='kickoff')return `<div class="sit"><b>${nm(o)} kick off</b><span>from the 50 · roll 1 or 2 green dice</span></div>${krow('kick')}<div class="row"><button class="ghost" data-a="go" data-v="onside">Onside kick instead</button></div>`;
-  if(ph==='onside')return `<div class="prompt"><p class="big">${nm(o)} onside kick</p><p>Roll in order: white die 1, 2 or 3 → one green die 5 or 6 → one green die 5 or 6 again. Make all three to keep the ball at the 50.</p><div class="row"><button class="pri" data-a="onOk">Made all three</button><button class="bad" data-a="onNo">Missed one</button><button class="ghost" data-a="go" data-v="kickoff">Back</button></div></div>`;
+  if(ph==='onside')return `<div class="prompt"><p class="big">${nm(o)} onside kick</p><p>Roll in order: white die 1, 2 or 3 → one green die 5 or 6 → one green die 5 or 6 again. Make all three to keep the ball at the 50 with a bonus possession that doesn't count against your total.</p><div class="row"><button class="pri" data-a="onOk">Made all three</button><button class="bad" data-a="onNo">Missed one</button><button class="ghost" data-a="go" data-v="kickoff">Back</button></div></div>`;
   if(ph==='kret'||ph==='pret'){const r=1-o,blk=S.kind==='blk';
     return `<div class="sit"><b>${nm(r)} ${blk?'recover the blocked punt':ph==='kret'?'receive the kickoff':'receive the punt'}</b><span>ball at ${yl(S.spot)}</span></div>
     <div class="row">${ph==='kret'?`<button class="pri" data-a="fair">Fair catch: own 25</button>`:`<button class="pri" data-a="take">Take it at ${yl(S.spot)}</button>`}</div>
     <h3>Or return it: tap the roll</h3>${chart('cell')}`}
   if(ph==='punt')return `<div class="sit"><b>${nm(o)} punt</b><span>from ${yl(S.pos)} · roll 1 or 2 green dice</span></div>${krow('punt',S.pos)}<div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div>`;
-  if(ph==='fg'){const y=100-S.pos,need=y<=34?2:y<=43?3:4;return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
+  if(ph==='fg'){const y=100-S.pos,need=fgNeed(y);return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.${need===5?' A long one: 50-yard-line range.':''}</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
   if(ph==='pat')return `<div class="prompt"><p class="big">${nm(o)} touchdown! Try for 1 or 2</p><h3>Extra point: 2–6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'xp',n>=2)).join('')}</div><h3>Two-point try: 2, 4, 6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'tp',n%2===0)).join('')}</div></div>`;
   if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>${nm(o)} can spend a timeout to erase it and replay the down, or it becomes a turnover.${S.tos?' They just used a timeout, so a second one in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-a="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="eatTO">Turnover</button></div></div>`;
   if(ph==='holdq')return `<div class="prompt"><p class="big">Offensive holding on ${nm(o)}</p><p>Lose ${Math.min(10,Math.floor(S.pos/2))} yards, or ${nm(d)} can make them reroll and then pick.</p><div class="row"><button class="pri" data-a="holdOk">Accept the penalty</button><button data-a="holdRe">${nm(d)}: reroll</button></div></div>`;
