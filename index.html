@@ -106,10 +106,6 @@ td.w{color:var(--yel);font-weight:600}
 .mod h3{margin-top:0;color:var(--ink)}
 .mod input{width:100%;min-height:48px;font-size:20px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0a2314;margin-bottom:10px}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
-.tdb{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:21;pointer-events:none;text-align:center;background:rgba(6,19,11,.85);border:3px solid var(--yel);border-radius:18px;padding:16px 28px;animation:tdb 2.6s ease forwards}
-.tdb b{display:block;font:400 clamp(34px,8vw,64px)/1 Graduate,serif;color:var(--yel);text-transform:uppercase}.tdb span{display:block;font:700 24px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:6px}
-@keyframes tdb{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.tdb{animation:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
 .lb th,.lb td{white-space:nowrap}.lb tbody tr{cursor:pointer}.lb tbody tr:hover,.lb tr.on{background:#123f26}.lb td:first-child{color:var(--ink);font-weight:600}
@@ -155,15 +151,16 @@ const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
 const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
 const save=()=>{ls.set('fd.game',S);ls.set('fd.chart',C)};
 function log(t,team,k){S.log.push({t,team,k:k||''})}
-function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party(S.names[S.off])}
-function party(who){
-  const b=document.createElement('div');b.className='tdb';b.innerHTML=`<b>Touchdown</b><span></span>`;b.querySelector('span').textContent=who;document.body.append(b);setTimeout(()=>b.remove(),2600);
+function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party()}
+function party(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas'),x=c.getContext('2d'),r=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.className='cf';c.width=W*r;c.height=H*r;x.scale(r,r);document.body.append(c);
-  const cols=['#f3e13b','#ff5b3d','#ffffff','#7be07f','#8b4513'],P=Array.from({length:170},(_,i)=>({x:W*(i%2?.15:.85),y:H*.75,vx:(i%2?1:-1)*(2+Math.random()*7),vy:-(9+Math.random()*9),w:6+Math.random()*6,h:8+Math.random()*8,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[i%cols.length]}));
+  const cols=['#f3e13b','#ff5b3d','#ffffff','#7be07f','#8b4513'],R=Math.random;
+  // Pieces start above the top edge at staggered heights so they rain down for a few seconds.
+  const P=Array.from({length:180},(_,i)=>({x:R()*W,y:-20-R()*H*.9,vy:2+R()*2.5,sw:R()*6,ss:.03+R()*.05,amp:.6+R()*1.4,w:6+R()*6,h:8+R()*8,a:R()*6,va:(R()-.5)*.2,c:cols[i%cols.length]}));
   const t0=performance.now();
-  (function f(t){x.clearRect(0,0,W,H);for(const p of P){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*2)));x.restore()}
-    if(t-t0<3200)requestAnimationFrame(f);else c.remove()})(t0)}
+  (function f(t){x.clearRect(0,0,W,H);for(const p of P){p.y+=p.vy;p.sw+=p.ss;p.x+=Math.sin(p.sw)*p.amp;p.a+=p.va;if(p.y>H+20)continue;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*2)));x.restore()}
+    if(t-t0<4000)requestAnimationFrame(f);else c.remove()})(t0)}
 /* ---------- game history ---------- */
 let H=ls.get('fd.history');if(!Array.isArray(H))H=[];
 const key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
@@ -175,9 +172,9 @@ function syncHist(){if(!S||!S.gid)return;const i=H.findIndex(g=>g.id===S.gid);
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
 /* ---------- rules engine ---------- */
-function fresh(names,N,first){return{gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names,N,score:[0,0],to:[3,3],blz:[5,5],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
+function fresh(names,N,first){return{gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names,N,score:[0,0],to:[3,3],blz:[5,5],hint:[2,2],aud:[5,5],poss:[0,0],off:1-first,pos:50,down:1,tgt:60,phase:'kickoff',spot:0,kind:'',fctx:'',tos:false,hold:null,ot:0,st:[ST(),ST()],log:[],rr:null,clock:{left:120000,run:false,t0:0}}}
 // Yard line on the opponent's side -> lowest white-die roll that's good (0 = out of range).
-const fgNeed=y=>y<=34?2:y<=43?3:y<=46?4:y<=50?5:0;
+const fgNeed=y=>y<=34?2:y<=43?3:y<=46?4:y<=60?5:0;
 const firstDown=()=>{S.down=1;S.tgt=Math.min(S.pos+10,100)};
 function startPoss(t,pos){S.off=t;S.pos=pos;firstDown();S.phase='play';S.tos=false;S.hold=null}
 // Each team's possession limit, plus any bonus possessions won with an onside kick.
@@ -189,7 +186,7 @@ function endPoss(t){S.poss[t]++;return checkOver()}
 function checkOver(){
   if(allUsed()){
     if(S.score[0]!==S.score[1])finish()
-    else{S.ot++;S.to=[1,1];S.blz=[1,1];S.aud=[1,1];S.phase='otstart';log('Tied after regulation: overtime',null,'score')}
+    else{S.ot++;S.to=[1,1];S.blz=[1,1];S.aud=[1,1];S.hint=[1,1];S.phase='otstart';log('Tied after regulation: overtime',null,'score')}
     return true}
   return false}
 function turnover(kind){const o=S.off;if(kind==='dn')S.st[o].dn++;else S.st[o].tov++;if(endPoss(o))return;startPoss(1-o,100-S.pos)}
@@ -298,6 +295,7 @@ const A={
     if(was){log(`${S.names[o]} second timeout in a row: turnover`,o,'bad');S.tos=false;turnover('to');return}
     S.tos=true;log(`${S.names[o]} timeout: last roll erased, replay ${ord(S.down)} down`,o)})},
   blz(t){act(()=>{S.blz[t]--;S.st[t].bz++;log(`${S.names[t]} blitz`,t)})},
+  hint(){act(()=>{const o=S.off;S.hint[o]--;S.st[o].hn=(S.st[o].hn||0)+1;log(`${S.names[o]} use a coach hint on ${sit()}`,o)});coach()},
   aud(t){act(()=>{S.aud[t]--;S.st[t].au++;log(`${S.names[t]} audible${t===S.off?' (offense)':' (defense)'}`,t)})},
   ot(w){act(()=>{S.off=1-w;S.pos=50;S.phase='kickoff';log(`Overtime ${S.ot}: ${S.names[w]} won the dice-off and receive`,w)})},
   undo(){if(!undo.length)return;S=JSON.parse(undo.pop());syncHist();save();render()},
@@ -320,6 +318,38 @@ const A={
   edit(r,c){edit(r,c,false)},
   restore(){const cu=CUSTOM.map(([r,c])=>C.p[r][c]);C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>C.p[r][c]=cu[i]);save();render();toast('Chart restored to the printed board')}
 };
+
+/* ---------- coach hint: odds for each way to roll, from the chart itself ---------- */
+// What one square does from here: reaches the marker (or scores), scores, loses the ball, yards.
+function sq(v){const t=T(v),p=S.pos,g=S.tgt;
+  if(t==='')return {u:1};
+  if(t==='TD')return {fd:1,td:1,y:100-p};
+  if(t==='TO')return {lose:1,y:0};
+  if(t==='P6')return {lose:1,y:0};
+  if(t==='FUM')return {lose:.5,y:0};
+  if(t==='HOLD')return {y:-Math.min(10,Math.floor(p/2))};
+  if(t==='FS')return {y:-Math.min(5,Math.floor(p/2))};
+  let n=t==='NG'?0:t==='HDG'?Math.max(1,Math.ceil((100-p)/2)):t==='1ST'?g-p:+t;
+  if(p+n>100||p+n<0)n=0;
+  return {fd:p+n>=g?1:0,td:p+n===100?1:0,y:n}}
+const ONE=[1,2,3,4,5,6].map(c=>[c,1/6]),TWO=[2,3,4,5,6,7,8,9,10,11,12].map(c=>[c,(6-Math.abs(7-c))/36]);
+function odds(rows,cols){let fd=0,td=0,lose=0,y=0,u=0;
+  for(const r of rows)for(const [c,pc] of cols){const w=pc/rows.length,s=sq(C.p[r][c-1]);if(s.u){u+=w;continue}fd+=w*(s.fd||0);td+=w*(s.td||0);lose+=w*(s.lose||0);y+=w*s.y}
+  return {fd,td,lose,y,u}}
+function coach(){
+  const o=S.off,all=[0,1,2,3,4,5],pc=x=>Math.round(x*100)+'%',goal=S.tgt>=100;
+  const opts=[['1 green die',odds(all,ONE)],['2 green dice',odds(all,TWO)]];
+  if(S.pos>=95)opts.push(['White die only (column 1)',odds(all,[[1,1]])]);
+  const best=opts.slice().sort((a,b)=>b[1].fd-a[1].fd||a[1].lose-b[1].lose)[0][0];
+  // With an audible you pick the row: find the best row for each dice choice.
+  let aud='';if(S.aud[o]>0){const bs=[['1 green die',ONE],['2 green dice',TWO]].map(([l,cs])=>{const r=all.map(i=>[i,odds([i],cs)]).sort((a,b)=>b[1].fd-a[1].fd||a[1].lose-b[1].lose)[0];return `${l}: row ${r[0]+1}, ${pc(r[1].fd)} to ${goal?'score':'move the chains'}${r[1].lose?`, ${pc(r[1].lose)} to lose the ball`:''}`});
+    aud=`<h3>If you call an audible</h3><p>${bs.join('<br>')}</p>`}
+  const need=fgNeed(100-S.pos);
+  ovl.innerHTML=`<div class="ov"><div class="mod wide" role="dialog" aria-labelledby="chh"><h3 id="chh">Coach hint · ${sit()}</h3>
+  <div class="scroll"><table><thead><tr><th>Roll</th><th>${goal?'Touchdown':'1st down'}</th><th>Lose ball</th><th>Avg yds</th></tr></thead><tbody>${opts.map(([l,x])=>`<tr><td>${l===best?'<b>'+l+'</b> · best':l}</td><td>${pc(goal?x.td:x.fd)}</td><td>${pc(x.lose)}</td><td>${x.y.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+  ${need?`<p>Field goal from here: <b>${pc((7-need)/6)}</b> (need ${need}+).</p>`:''}${aud}
+  <p class="mut">A rolled TO counts as losing the ball here, even though a timeout can erase it. Fumbles count as half.${opts.some(x=>x[1].u)?' Custom squares that aren’t set yet are left out.':''}</p>
+  <div class="row"><button class="pri" data-a="close">Got it</button></div></div></div>`}
 
 /* ---------- chart editor ---------- */
 let ed=null;
@@ -390,7 +420,7 @@ function field(){
 function team(t){const has=S.off===t&&!['over','otstart','kickoff','punt','onside'].includes(S.phase)&&!(S.phase==='kret'||S.phase==='pret');
   const recv=(S.phase==='kret'||S.phase==='pret')&&S.off!==t;
   return `<div class="tm${has||recv?' has':''}"><h2><i></i>${nm(t)}</h2><div class="pts">${S.score[t]}</div>
-  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span></div></div>`}
+  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Hint <b>${S.hint?S.hint[t]:0}</b></span><span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span></div></div>`}
 function clockTxt(){const c=S.clock,l=c.run?Math.max(0,c.left-(Date.now()-c.t0)):c.left,s=Math.ceil(l/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 function panel(){
   const o=S.off,d=1-o,ph=S.phase;
@@ -401,7 +431,7 @@ function panel(){
     if(S.hold)h+=`<div class="note">Holding: the defense asked for a reroll. Tap the new roll, then choose.</div>`;
     h+=chart('cell')+`<div class="row"><button data-a="go" data-v="punt">Punt</button><button data-a="go" data-v="fg" ${need?'':'disabled'}>Field goal${need?` · need ${need}+`:' · out of range'}</button>`;
     if(S.rr&&S.to[S.rr.off]>0&&!S.hold)h+=`<button data-a="reroll">${esc(S.names[S.rr.off])} timeout: erase last roll${S.rr.tos?' (2nd in a row = turnover)':''}</button>`;
-    h+=`</div><div class="row"><button class="ghost" data-a="blz" data-v="${d}" ${S.blz[d]?'':'disabled'}>${nm(d)} blitz</button><button class="ghost" data-a="aud" data-v="${o}" ${S.aud[o]?'':'disabled'}>${nm(o)} audible</button><button class="ghost" data-a="aud" data-v="${d}" ${S.aud[d]?'':'disabled'}>${nm(d)} audible</button></div>`;
+    h+=`</div><div class="row"><button class="ghost" data-a="blz" data-v="${d}" ${S.blz[d]?'':'disabled'}>${nm(d)} blitz</button><button class="ghost" data-a="aud" data-v="${o}" ${S.aud[o]?'':'disabled'}>${nm(o)} audible</button><button class="ghost" data-a="hint" ${S.hint&&S.hint[o]?'':'disabled'}>${nm(o)} coach hint (${S.hint?S.hint[o]:0})</button><button class="ghost" data-a="aud" data-v="${d}" ${S.aud[d]?'':'disabled'}>${nm(d)} audible</button></div>`;
     return h}
   if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">${nm(o)} are out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick to earn a bonus possession. Miss it and ${nm(d)} get the ball at the 50 and can kneel it out.</p><div class="row"><button class="pri" data-a="go" data-v="onside">Try the onside kick</button><button class="ghost" data-a="concede">End the game</button></div></div>`;
   if(ph==='kickoff')return `<div class="sit"><b>${nm(o)} kick off</b><span>from the 50 · roll 1 or 2 green dice</span></div>${krow('kick')}<div class="row"><button class="ghost" data-a="go" data-v="onside">Onside kick instead</button></div>`;
@@ -411,7 +441,7 @@ function panel(){
     <div class="row">${ph==='kret'?`<button class="pri" data-a="fair">Fair catch: own 25</button>`:`<button class="pri" data-a="take">Take it at ${yl(S.spot)}</button>`}</div>
     <h3>Or return it: tap the roll</h3>${chart('cell')}`}
   if(ph==='punt')return `<div class="sit"><b>${nm(o)} punt</b><span>from ${yl(S.pos)} · roll 1 or 2 green dice</span></div>${krow('punt',S.pos)}<div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div>`;
-  if(ph==='fg'){const y=100-S.pos,need=fgNeed(y);return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.${need===5?' A long one: 50-yard-line range.':''}</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
+  if(ph==='fg'){const y=100-S.pos,need=fgNeed(y);return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.${need===5?' Long range: the 47 to the 60.':''}</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
   if(ph==='pat')return `<div class="prompt"><p class="big">${nm(o)} touchdown! Try for 1 or 2</p><h3>Extra point: 2–6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'xp',n>=2)).join('')}</div><h3>Two-point try: 2, 4, 6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'tp',n%2===0)).join('')}</div></div>`;
   if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>${nm(o)} can spend a timeout to erase it and replay the down, or it becomes a turnover.${S.tos?' They just used a timeout, so a second one in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-a="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="eatTO">Turnover</button></div></div>`;
   if(ph==='holdq')return `<div class="prompt"><p class="big">Offensive holding on ${nm(o)}</p><p>Lose ${Math.min(10,Math.floor(S.pos/2))} yards, or ${nm(d)} can make them reroll and then pick.</p><div class="row"><button class="pri" data-a="holdOk">Accept the penalty</button><button data-a="holdRe">${nm(d)}: reroll</button></div></div>`;
@@ -428,7 +458,7 @@ function stats(g=S){
     ['Turnovers',t=>f(t,'tov'),-1],['Turnovers on downs',t=>f(t,'dn'),-1],['Touchdowns',t=>f(t,'td'),1],
     ['Field goals',t=>`${f(t,'fgm')}/${f(t,'fga')}`],['Missed field goals',t=>f(t,'fga')-f(t,'fgm'),-1],['Extra points',t=>`${f(t,'xpm')}/${f(t,'xpa')}`],['Two-point tries',t=>`${f(t,'tpm')}/${f(t,'tpa')}`],
     ['Punts (avg)',t=>`${f(t,'pu')} (${avg(f(t,'puy'),f(t,'pu'))})`],['Return yards',t=>f(t,'ret')],['Penalties',t=>`${f(t,'pen')} for ${f(t,'peny')}`],
-    ['Timeouts used',t=>f(t,'tou')],['Blitzes',t=>f(t,'bz')],['Audibles',t=>f(t,'au')],['Possessions',t=>g.poss[t]]];
+    ['Timeouts used',t=>f(t,'tou')],['Blitzes',t=>f(t,'bz')],['Audibles',t=>f(t,'au')],['Coach hints',t=>f(t,'hn')||0],['Possessions',t=>g.poss[t]]];
   return `<div class="scroll"><table><thead><tr><th></th><th>${esc(g.names[0])}</th><th>${esc(g.names[1])}</th></tr></thead><tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>`}
 function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
@@ -462,7 +492,7 @@ function recordsv(){
   h+=`<h3>Game history</h3><ul class="gl">${gl.map(g=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)}${g.ot?' · OT':''}</span><b>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</b></button></li>`).join('')}</ul>`;
   return h+`<h3>Backup</h3><p class="mut">Records live on this device only. Save a backup file now and then; restoring one adds any games this device doesn't have.</p><div class="row"><button class="ghost" data-a="exp">Save backup file</button><label class="btn ghost" for="imp">Restore from backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>`}
 function detail(a){const s=a.st,n=a.gp,ga=a.st.tov+a.st.dn;
-  const rows=[['Points',a.pts],['Points allowed',a.opp],['Total yards',s.yds],['Plays',s.pl],['First downs',s.fd],['Touchdowns',s.td],['Turnovers',s.tov],['Turnovers on downs',s.dn],['Field goals made',s.fgm],['Missed field goals',s.fga-s.fgm],['Extra points made',s.xpm],['Two-point tries made',s.tpm],['Punts',s.pu],['Return yards',s.ret],['Penalty yards',s.peny],['Big plays (10+)',s.big],['Timeouts used',s.tou],['Blitzes',s.bz],['Audibles',s.au]];
+  const rows=[['Points',a.pts],['Points allowed',a.opp],['Total yards',s.yds],['Plays',s.pl],['First downs',s.fd],['Touchdowns',s.td],['Turnovers',s.tov],['Turnovers on downs',s.dn],['Field goals made',s.fgm],['Missed field goals',s.fga-s.fgm],['Extra points made',s.xpm],['Two-point tries made',s.tpm],['Punts',s.pu],['Return yards',s.ret],['Penalty yards',s.peny],['Big plays (10+)',s.big],['Timeouts used',s.tou],['Blitzes',s.bz],['Audibles',s.au],['Coach hints',s.hn||0]];
   const pct=(x,y)=>y?Math.round(100*x/y)+'%':'–';
   return `<section class="card"><div class="ch"><h2>${esc(a.name)}</h2><button class="ghost" data-a="who" data-v="">Close</button></div>
   <div class="kp"><div><b>${a.w}–${a.l}</b><span>record</span></div><div><b>${pg(a.pts,n)}</b><span>points a game</span></div><div><b>${pg(s.yds,n)}</b><span>yards a game</span></div><div><b>${pg(ga,n)}</b><span>turnovers a game</span></div></div>
