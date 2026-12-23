@@ -300,8 +300,7 @@ body.app.lgt .tb-in>.tb-side:first-child{display:none}
 .hero .hs div{background:var(--deep2);border-radius:16px;padding:10px 8px;text-align:center}.hero .hs b{display:block;font:400 22px/1.1 Graduate,serif;color:var(--yel)}.hero .hs span{font-size:12px;color:#a9c4b2}
 .hero .cta{margin-top:16px}
 /* tab bar: white, active tab in a green pill */
-body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(-1 * var(--gap,0px))}
-body.app #tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:#fff}
+body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:0;padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
 body.app #tabbar button{background:none;color:#8a9a90}
 body.app #tabbar button svg{padding:4px 14px;border-radius:999px;box-sizing:content-box}
 body.app #tabbar button[aria-current=true]{color:var(--deep)}body.app #tabbar button[aria-current=true] svg{background:#dcebdf}
@@ -361,6 +360,10 @@ body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
 body.app #topbar{padding:env(safe-area-inset-top,0px) 0 0!important;margin:0}
 body.app{color-scheme:light}
 body.app.lgt .hero{margin-top:-16px;padding-top:30px}
+/* iPhone Home Screen strip below the app's screen: iOS paints it with the page's base colour, so make that white
+   (it reads as part of the tab bar) and let the light grey come from the body, which grows with the content. */
+html.appbg{background:#fff}
+html.appbg body.app{height:auto;min-height:100vh;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -396,7 +399,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='21 (Dec 23)';
+const APPV='22 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1594,7 +1597,7 @@ function tabbar(){const me=MY(),yt=list.filter(g=>g.status==='active'&&(g.turn==
   const cur=TABV.includes(view)?view:view==='league'||view==='lnew'||view==='ljoin'?'leagues':view==='game'&&gameFrom==='league'?'leagues':'lobby';
   return [['lobby','Games','dice',yt],['leagues','Leagues','trophy',0],['friends','Friends','people',fr],['rules','Rules','book',0],['me','Me','person',0]].map(([k,l,i,n])=>`<button data-n="tab" data-v="${k}" aria-current="${cur===k}">${svg(i,24)}${n?`<em>${n}</em>`:''}<span>${l}</span></button>`).join('')}
 const TB=document.createElement('header');TB.id='topbar';const TBAR=document.createElement('nav');TBAR.id='tabbar';document.body.append(TB,TBAR);
-document.body.classList.add('app');
+document.body.classList.add('app');document.documentElement.classList.add('appbg');
 render=function(){
   document.querySelector('.wrap').classList.remove('wide');const refresh=`<button class="tb-act" data-o="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;
   if(!ses){TB.innerHTML='';TBAR.innerHTML='';document.body.classList.add('notabs','nobar');app.innerHTML=`<div class="login-hero"><img src="icon-192.png" alt=""><h2>Football Dice</h2><p class="mut">Online</p></div>`+loginV();return}

@@ -29,8 +29,7 @@ body.app.lgt .tb-in>.tb-side:first-child{display:none}
 .hero .hs div{background:var(--deep2);border-radius:16px;padding:10px 8px;text-align:center}.hero .hs b{display:block;font:400 22px/1.1 Graduate,serif;color:var(--yel)}.hero .hs span{font-size:12px;color:#a9c4b2}
 .hero .cta{margin-top:16px}
 /* tab bar: white, active tab in a green pill */
-body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(-1 * var(--gap,0px))}
-body.app #tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:#fff}
+body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:0;padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
 body.app #tabbar button{background:none;color:#8a9a90}
 body.app #tabbar button svg{padding:4px 14px;border-radius:999px;box-sizing:content-box}
 body.app #tabbar button[aria-current=true]{color:var(--deep)}body.app #tabbar button[aria-current=true] svg{background:#dcebdf}
@@ -90,3 +89,7 @@ body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
 body.app #topbar{padding:env(safe-area-inset-top,0px) 0 0!important;margin:0}
 body.app{color-scheme:light}
 body.app.lgt .hero{margin-top:-16px;padding-top:30px}
+/* iPhone Home Screen strip below the app's screen: iOS paints it with the page's base colour, so make that white
+   (it reads as part of the tab bar) and let the light grey come from the body, which grows with the content. */
+html.appbg{background:#fff}
+html.appbg body.app{height:auto;min-height:100vh;background:var(--bg)}

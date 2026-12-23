@@ -87,7 +87,7 @@ function tabbar(){const me=MY(),yt=list.filter(g=>g.status==='active'&&(g.turn==
   const cur=TABV.includes(view)?view:view==='league'||view==='lnew'||view==='ljoin'?'leagues':view==='game'&&gameFrom==='league'?'leagues':'lobby';
   return [['lobby','Games','dice',yt],['leagues','Leagues','trophy',0],['friends','Friends','people',fr],['rules','Rules','book',0],['me','Me','person',0]].map(([k,l,i,n])=>`<button data-n="tab" data-v="${k}" aria-current="${cur===k}">${svg(i,24)}${n?`<em>${n}</em>`:''}<span>${l}</span></button>`).join('')}
 const TB=document.createElement('header');TB.id='topbar';const TBAR=document.createElement('nav');TBAR.id='tabbar';document.body.append(TB,TBAR);
-document.body.classList.add('app');
+document.body.classList.add('app');document.documentElement.classList.add('appbg');
 render=function(){
   document.querySelector('.wrap').classList.remove('wide');const refresh=`<button class="tb-act" data-o="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;
   if(!ses){TB.innerHTML='';TBAR.innerHTML='';document.body.classList.add('notabs','nobar');app.innerHTML=`<div class="login-hero"><img src="icon-192.png" alt=""><h2>Football Dice</h2><p class="mut">Online</p></div>`+loginV();return}
