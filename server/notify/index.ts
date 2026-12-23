@@ -109,13 +109,15 @@ async function push(sub: { endpoint: string; keys: { p256dh: string; auth: strin
 // ---------- what to say ----------
 function words(kind: string, me: string, g: any) {
   const s = g.state, sc = s && s.score ? ` (${s.score[0]}–${s.score[1]})` : "";
+  // The app writes a one-line summary of the possession that just ended, e.g. "Gabe: 79-yd TD drive, extra point good (Gabe 14–7 Luke)".
+  const note = s && typeof s.note === "string" ? s.note.slice(0, 160) : "";
   switch (kind) {
     case "challenge": return [`${me} challenged you`, "Tap to accept or decline."];
     case "accepted": return [`${me} accepted your challenge`, "Game on!"];
     case "declined": return [`${me} declined your challenge`, ""];
-    case "final": return ["Final whistle", `${me} finished the game${sc}.`];
+    case "final": return ["Final whistle", note || `${me} finished the game${sc}.`];
     case "plan": return [`${me} updated their game plan`, ""];
-    default: return ["Your possession", `${me} finished their turn${sc}. You're up!`];
+    default: return ["Your ball", note ? `${note}. You're up!` : `${me} finished their turn${sc}. You're up!`];
   }
 }
 

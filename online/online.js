@@ -38,10 +38,32 @@ async function push(kind){
   if(!r||!r.length){toast('The game changed on the other phone. Reloading.');await openGame(G.id);return false}
   G=r[0];if(kind)notify(G.id,kind);return true}
 // Run one of my moves: the rules engine does the work, the defense's game plan answers for it, then save.
-async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';
+// The start of my turn, for the possession summary in the other player's notification.
+function markTurn(){if(!S.turnStart||S.turnStart.who!==MY())S.turnStart={who:MY(),log:S.log.length,st:JSON.parse(JSON.stringify(S.st)),score:S.score.slice()}}
+const fgDist=t=>{const m=/Field goal from (own|opp) (\d+)/.exec(t);return m?(m[1]==='opp'?+m[2]:100-m[2])+17:0};
+// One line on what my possession did: "79-yd TD drive, extra point good", "45-yd punt after a 12-yd drive", "34-yd field goal"...
+function summarize(){const me=mySide(),t=S.turnStart;if(!t||me<0)return '';const a=S.st[me],o=t.st[me],b=S.st[1-me],ob=t.st[1-me],L=S.log.slice(t.log).map(e=>e.t),has=re=>L.some(x=>re.test(x)),last=re=>L.slice().reverse().find(x=>re.test(x))||'';
+  const yds=a.yds-o.yds,dy=yds>0?`${yds}-yd drive`:yds<0?`${-yds}-yd loss`:'',p=[];const d=k=>(a[k]||0)-(o[k]||0),db=k=>(b[k]||0)-(ob[k]||0);
+  if(has(/onside kick: RECOVERED/))p.push('recovered an onside kick');
+  if(d('td')>0){const tdl=last(/TOUCHDOWN/);const r=/(kick|punt|free kick) return: (?:TOUCHDOWN from|(\d+) yds)/.exec(tdl);
+    p.push(/return/.test(tdl)?`${/punt/.test(tdl)?'punt':'kick'} return touchdown`:/Hail Mary/.test(tdl)?'Hail Mary touchdown':`${Math.max(yds,1)}-yd TD drive`);
+    if(d('xpm'))p.push('extra point good');else if(d('xpa'))p.push('extra point missed');else if(d('tpm'))p.push('two-point try good');else if(d('tpa'))p.push('two-point try failed')}
+  if(d('fgm')>0)p.push(`${fgDist(last(/Field goal from .*GOOD/))}-yd field goal${yds>0?` after a ${dy}`:''}`);
+  else if(d('fga')>0)p.push(`missed ${fgDist(last(/Field goal from .*MISSED/))}-yd field goal`);
+  if(d('pu')>0)p.push(has(/BLOCKED/)?'punt blocked':`${d('puy')}-yd punt${yds>0?` after a ${dy}`:''}`);
+  if(db('td')>0&&has(/PICK 6|picked off/))p.push('threw a Pick 6');
+  else if(d('tov')>0)p.push(has(/FUMBLE|fumble on the return/)?'fumble lost':has(/INTERCEPTED/)?'Hail Mary intercepted':has(/fake punt stopped/)?'fake punt stopped':'turnover'+(yds>0?` after a ${dy}`:''));
+  if(d('dn')>0)p.push(`turnover on downs${yds>0?` after a ${dy}`:''}`);
+  if(db('sf')>0)p.push('gave up a safety');
+  if(has(/kneel it out/))p.push('kneeled it out');
+  if(!p.length&&dy)p.push(dy);
+  const sc=`${S.names[0]} ${S.score[0]}–${S.score[1]} ${S.names[1]}`;
+  return p.length?`${S.names[me]}: ${p.join(', ')} (${sc})`:`${sc}`}
+async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';if(S)markTurn();
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
+    if(S.phase==='over')S.note=summarize();
     await push(S.phase==='over'?'final':null);if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{busy=false;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
@@ -131,7 +153,7 @@ const O={
   kneel(){move(async()=>A.kneel())},
   hint(){move(async()=>A.hint())},
   cancel(){move(async()=>{A.go('play')})},
-  async handoff(){if(busy)return;busy=true;try{S.handoff=null;S.seen=S.seen||{};S.seen[MY()]=S.log.length;await push('turn')}catch(e){toast(e.message)}finally{busy=false;render()}},
+  async handoff(){if(busy)return;busy=true;try{S.note=summarize();S.turnStart=null;S.handoff=null;S.seen=S.seen||{};S.seen[MY()]=S.log.length;await push('turn')}catch(e){toast(e.message)}finally{busy=false;render()}},
   // ----- navigation, account, lobby -----
   tab(t){gtab=t;render()},
   lobby(){view='lobby';G=null;S=null;loadLobby()},
