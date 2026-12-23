@@ -196,6 +196,8 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .bp b{margin-left:auto}.bp.won{background:#1f5c37;font-weight:600}.bp.bye,.bp.tbd{color:var(--mut);font-style:italic}
 .bp .sd{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.1);font-size:12px}
 .champcol .bp.won{background:var(--yel);color:#14200f}
+.lgt th:nth-child(2),.lgt td:nth-child(2){text-align:left}
+.swipe{margin:-4px 0 8px;font-size:14px}@media(min-width:900px){.swipe{display:none}}
 </style>
 </head>
 <body>
@@ -902,11 +904,12 @@ function autoDefense(){
 // After an offensive touchdown, a defense whose plan says so throws the flag (needs a flag and a timeout).
 function autoChallenge(roller,tds){const d=1-roller;
   if(S.phase==='pat'&&S.off===roller&&S.st[roller].td>tds&&S.rr&&planOf(d).chal==='td'&&S.flag&&S.flag[d]>0&&S.to[d]>0){
-    log(`${S.names[d]} challenge the touchdown (game plan)`,d);A.chalRoll(d6())}}
+    log(`${S.names[d]} challenge the touchdown (game plan)`,d);S.chPrev=S.phase;A.chalRoll(d6())}} // chPrev: a failed challenge returns to the extra point
 
 /* ---------- rolling ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function show(dice,label){rolling={dice:dice.map(x=>({...x,v:d6()})),label};render();
+async function show(dice,label){if(window.__fdFast)return; // automated tests skip the animation
+  rolling={dice:dice.map(x=>({...x,v:d6()})),label};render();
   for(let i=0;i<7;i++){await sleep(85);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;paintRoll();await sleep(650);rolling=null}
 function paintRoll(){const el=document.getElementById('rollbox');if(el)el.innerHTML=rollHTML()}
@@ -1148,7 +1151,7 @@ function gameV(){const me=mySide(),o=S.off;
   else{const seen=(S.seen||{})[MY()]||0,news=S.log.slice(seen);
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}
     <div class="row"><button data-o="plan">Your defensive game plan</button><button class="ghost" data-o="refresh">Refresh</button></div></div>`}
-  if(myTurn()&&!rolling&&S.phase==='play'&&S.handoff==null)h+=`<div class="row"><button class="ghost" data-o="plan">Your defensive game plan</button></div>`;
+  if(myTurn()&&!rolling)h+=`<div class="row"><button class="ghost" data-o="plan">Your defensive game plan</button></div>`;
   return h+chart('x')}
 render=function(){
   document.querySelector('.wrap').classList.remove('wide');
@@ -1280,7 +1283,7 @@ function leagueV(){const me=MY(),st=L.settings||{},own=L.owner===me,n=LM.length,
   h+='</section>';
   if(L.status!=='open'){
     // Standings
-    h+=`<h3>Standings</h3><div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>${tbl.map((t,i)=>`<tr class="${q&&i<q?'in':''}"><td>${i+1}</td><td>${logo((LM.find(m=>m.user_id===t.id)||{}).team)}${esc(pn(t.id))}</td><td>${t.w}–${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div>
+    h+=`<h3>Standings</h3><div class="scroll"><table class="lb lgt"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>${tbl.map((t,i)=>`<tr class="${q&&i<q?'in':''}"><td>${i+1}</td><td>${logo((LM.find(m=>m.user_id===t.id)||{}).team)}${esc(pn(t.id))}</td><td>${t.w}–${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div>
     ${q?`<p class="mut">Highlighted: in playoff position (top ${q}).</p>`:''}`;
     if(L.status==='season'){const sg=seasonGames(),left=sg.filter(g=>g.status!=='over').length;
       h+=`<p class="mut">Regular season: ${sg.length-left} of ${sg.length} games played.</p>`;
@@ -1296,7 +1299,7 @@ function leagueV(){const me=MY(),st=L.settings||{},own=L.owner===me,n=LM.length,
   return h}
 function bracketV(br){const cell=(p,win,g,side)=>{if(p==='bye')return `<div class="bp bye">Bye</div>`;if(!p)return `<div class="bp tbd">To be decided</div>`;
     const sc=g&&g.state?g.state.score[g.p1===p.id?1:0]:'';return `<div class="bp${win&&win!=='bye'&&win.id===p.id?' won':''}"><span class="sd">${p.seed}</span>${esc(pn(p.id))}<b>${sc}</b></div>`};
-  return `<h3>Playoff bracket</h3><div class="bracket">${br.rounds.map((row,r)=>`<div class="bround"><h4>${roundName(r+1,br.R)}</h4>${row.map(m=>`<div class="bm${m.g?' has':''}"${m.g?` data-o="open" data-v="${m.g.id}"`:''}>${cell(m.a,m.win,m.g)}${cell(m.b,m.win,m.g)}${m.g&&m.g.status!=='over'?`<small>${m.g.state?'In progress':'Ready to kick off'}</small>`:''}</div>`).join('')}</div>`).join('')}
+  return `<h3>Playoff bracket</h3>${br.R>1?'<p class="mut swipe">Swipe sideways for later rounds →</p>':''}<div class="bracket">${br.rounds.map((row,r)=>`<div class="bround"><h4>${roundName(r+1,br.R)}</h4>${row.map(m=>`<div class="bm${m.g?' has':''}"${m.g?` data-o="open" data-v="${m.g.id}"`:''}>${cell(m.a,m.win,m.g)}${cell(m.b,m.win,m.g)}${m.g&&m.g.status!=='over'?`<small>${m.g.state?'In progress':'Ready to kick off'}</small>`:''}</div>`).join('')}</div>`).join('')}
     <div class="bround champcol"><h4>Champion</h4><div class="bm"><div class="bp${br.champ?' won':' tbd'}">${br.champ?'🏆 '+esc(pn(br.champ.id)):'To be decided'}</div></div></div></div>`}
 
 /* ---------- wiring into the app ---------- */

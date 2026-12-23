@@ -77,11 +77,12 @@ function autoDefense(){
 // After an offensive touchdown, a defense whose plan says so throws the flag (needs a flag and a timeout).
 function autoChallenge(roller,tds){const d=1-roller;
   if(S.phase==='pat'&&S.off===roller&&S.st[roller].td>tds&&S.rr&&planOf(d).chal==='td'&&S.flag&&S.flag[d]>0&&S.to[d]>0){
-    log(`${S.names[d]} challenge the touchdown (game plan)`,d);A.chalRoll(d6())}}
+    log(`${S.names[d]} challenge the touchdown (game plan)`,d);S.chPrev=S.phase;A.chalRoll(d6())}} // chPrev: a failed challenge returns to the extra point
 
 /* ---------- rolling ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function show(dice,label){rolling={dice:dice.map(x=>({...x,v:d6()})),label};render();
+async function show(dice,label){if(window.__fdFast)return; // automated tests skip the animation
+  rolling={dice:dice.map(x=>({...x,v:d6()})),label};render();
   for(let i=0;i<7;i++){await sleep(85);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;paintRoll();await sleep(650);rolling=null}
 function paintRoll(){const el=document.getElementById('rollbox');if(el)el.innerHTML=rollHTML()}
@@ -323,7 +324,7 @@ function gameV(){const me=mySide(),o=S.off;
   else{const seen=(S.seen||{})[MY()]||0,news=S.log.slice(seen);
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}
     <div class="row"><button data-o="plan">Your defensive game plan</button><button class="ghost" data-o="refresh">Refresh</button></div></div>`}
-  if(myTurn()&&!rolling&&S.phase==='play'&&S.handoff==null)h+=`<div class="row"><button class="ghost" data-o="plan">Your defensive game plan</button></div>`;
+  if(myTurn()&&!rolling)h+=`<div class="row"><button class="ghost" data-o="plan">Your defensive game plan</button></div>`;
   return h+chart('x')}
 render=function(){
   document.querySelector('.wrap').classList.remove('wide');

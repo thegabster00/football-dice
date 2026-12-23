@@ -105,7 +105,7 @@ function leagueV(){const me=MY(),st=L.settings||{},own=L.owner===me,n=LM.length,
   h+='</section>';
   if(L.status!=='open'){
     // Standings
-    h+=`<h3>Standings</h3><div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>${tbl.map((t,i)=>`<tr class="${q&&i<q?'in':''}"><td>${i+1}</td><td>${logo((LM.find(m=>m.user_id===t.id)||{}).team)}${esc(pn(t.id))}</td><td>${t.w}–${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div>
+    h+=`<h3>Standings</h3><div class="scroll"><table class="lb lgt"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>${tbl.map((t,i)=>`<tr class="${q&&i<q?'in':''}"><td>${i+1}</td><td>${logo((LM.find(m=>m.user_id===t.id)||{}).team)}${esc(pn(t.id))}</td><td>${t.w}–${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td>${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div>
     ${q?`<p class="mut">Highlighted: in playoff position (top ${q}).</p>`:''}`;
     if(L.status==='season'){const sg=seasonGames(),left=sg.filter(g=>g.status!=='over').length;
       h+=`<p class="mut">Regular season: ${sg.length-left} of ${sg.length} games played.</p>`;
@@ -121,7 +121,7 @@ function leagueV(){const me=MY(),st=L.settings||{},own=L.owner===me,n=LM.length,
   return h}
 function bracketV(br){const cell=(p,win,g,side)=>{if(p==='bye')return `<div class="bp bye">Bye</div>`;if(!p)return `<div class="bp tbd">To be decided</div>`;
     const sc=g&&g.state?g.state.score[g.p1===p.id?1:0]:'';return `<div class="bp${win&&win!=='bye'&&win.id===p.id?' won':''}"><span class="sd">${p.seed}</span>${esc(pn(p.id))}<b>${sc}</b></div>`};
-  return `<h3>Playoff bracket</h3><div class="bracket">${br.rounds.map((row,r)=>`<div class="bround"><h4>${roundName(r+1,br.R)}</h4>${row.map(m=>`<div class="bm${m.g?' has':''}"${m.g?` data-o="open" data-v="${m.g.id}"`:''}>${cell(m.a,m.win,m.g)}${cell(m.b,m.win,m.g)}${m.g&&m.g.status!=='over'?`<small>${m.g.state?'In progress':'Ready to kick off'}</small>`:''}</div>`).join('')}</div>`).join('')}
+  return `<h3>Playoff bracket</h3>${br.R>1?'<p class="mut swipe">Swipe sideways for later rounds →</p>':''}<div class="bracket">${br.rounds.map((row,r)=>`<div class="bround"><h4>${roundName(r+1,br.R)}</h4>${row.map(m=>`<div class="bm${m.g?' has':''}"${m.g?` data-o="open" data-v="${m.g.id}"`:''}>${cell(m.a,m.win,m.g)}${cell(m.b,m.win,m.g)}${m.g&&m.g.status!=='over'?`<small>${m.g.state?'In progress':'Ready to kick off'}</small>`:''}</div>`).join('')}</div>`).join('')}
     <div class="bround champcol"><h4>Champion</h4><div class="bm"><div class="bp${br.champ?' won':' tbd'}">${br.champ?'🏆 '+esc(pn(br.champ.id)):'To be decided'}</div></div></div></div>`}
 
 /* ---------- wiring into the app ---------- */

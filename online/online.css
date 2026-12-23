@@ -28,3 +28,5 @@
 .bp b{margin-left:auto}.bp.won{background:#1f5c37;font-weight:600}.bp.bye,.bp.tbd{color:var(--mut);font-style:italic}
 .bp .sd{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.1);font-size:12px}
 .champcol .bp.won{background:var(--yel);color:#14200f}
+.lgt th:nth-child(2),.lgt td:nth-child(2){text-align:left}
+.swipe{margin:-4px 0 8px;font-size:14px}@media(min-width:900px){.swipe{display:none}}
