@@ -199,7 +199,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='17 (Dec 23)';
+const APPV='18 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -380,7 +380,10 @@ const A={
   fumD(){act(()=>{if(S.fctx==='ret'){const k=S.off,r=1-k;S.st[r].tov++;log(`${S.names[r]} fumble on the return, ${S.names[k]} recover`,r,'bad');if(endPoss(r))return;startPoss(k,100-S.spot);return}
     log(`${sit()}: FUMBLE, ${S.names[1-S.off]} recover`,S.off,'bad');S.tos=false;turnover('fum')})},
   onOk(){act(()=>{const k=S.off;S.bonus=S.bonus||[0,0];S.bonus[k]++;S.last=false;log(`${S.names[k]} onside kick: RECOVERED at the 50, bonus possession`,k,'score');startPoss(k,50)})},
-  onNo(){act(()=>{const k=S.off,r=1-k;S.last=false;if(S.poss[r]>=lim(r)){S.bonus=S.bonus||[0,0];S.bonus[r]++}log(`${S.names[k]} onside kick failed: ${S.names[r]} ball at the 50`,k,'bad');startPoss(r,50)})},
+  // A missed onside kick never adds a possession: the other side gets the ball at the 50 only if they have a possession left; otherwise the game is over.
+  onNo(){act(()=>{const k=S.off,r=1-k;S.last=false;
+    if(left(r)===0){log(`${S.names[k]} onside kick failed`,k,'bad');finish();return}
+    log(`${S.names[k]} onside kick failed: ${S.names[r]} ball at the 50`,k,'bad');startPoss(r,50)})},
   concede(){act(()=>{log(`${S.names[S.off]} decline the onside kick`,S.off);S.last=false;finish()})},
   kneel(){act(()=>{const o=S.off;S.poss[o]++;log(`${S.names[o]} kneel it out`,o);finish()})},
   reroll(){act(()=>{const r=S.rr,o=r.off,clock=S.clock,was=r.tos;S=r;S.clock=clock;S.rr=null;S.to[o]--;S.st[o].tou++;
@@ -569,7 +572,7 @@ function panel(){
     if(S.hold)h+=`<div class="note">Holding: the defense asked for a reroll. Tap the new roll, then choose.</div>`;
     h+=chart('cell');
     return h}
-  if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">${nm(o)} are out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick to earn a bonus possession. Miss it and ${nm(d)} get the ball at the 50 and can kneel it out.</p><div class="row"><button class="pri" data-a="go" data-v="onside">Try the onside kick</button><button class="ghost" data-a="concede">End the game</button></div></div>`;
+  if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">${nm(o)} are out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick to earn a bonus possession. Miss it and the game is over.</p><div class="row"><button class="pri" data-a="go" data-v="onside">Try the onside kick</button><button class="ghost" data-a="concede">End the game</button></div></div>`;
   if(ph==='kickoff')return `<div class="sit"><b>${nm(o)} kick off</b><span>from the 50 · roll 1 or 2 green dice</span></div>${krow('kick')}<div class="row"><button class="ghost" data-a="go" data-v="onside">Onside kick instead</button></div>`;
   if(ph==='onside')return `<div class="prompt"><p class="big">${nm(o)} onside kick</p><p>Roll in order: white die 1, 2 or 3 → one green die 5 or 6 → one green die 5 or 6 again. Make all three to keep the ball at the 50 with a bonus possession that doesn't count against your total.</p><div class="row"><button class="pri" data-a="onOk">Made all three</button><button class="bad" data-a="onNo">Missed one</button><button class="ghost" data-a="go" data-v="kickoff">Back</button></div></div>`;
   if(ph==='kret'||ph==='pret'){const r=1-o,blk=S.kind==='blk';
