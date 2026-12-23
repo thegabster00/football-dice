@@ -364,6 +364,16 @@ body.app.lgt .hero{margin-top:-16px;padding-top:30px}
    (it reads as part of the tab bar) and let the light grey come from the body, which grows with the content. */
 html.appbg{background:#fff}
 html.appbg body.app{height:auto;min-height:100vh;background:var(--bg)}
+/* ===== Floating dock (replaces the full-width tab bar) ===== */
+html.appbg{background:var(--dockpage,#eef1ec)}
+body.app #tabbar{left:14px;right:14px;bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) + 4px));max-width:520px;margin:0 auto;
+  padding:6px;border-radius:30px;background:#fff;box-shadow:0 10px 30px rgba(13,44,27,.16),0 2px 6px rgba(13,44,27,.08);border:1px solid rgba(13,44,27,.05)}
+body.app #tabbar button{min-height:54px;padding:6px 0 5px;border-radius:24px;gap:3px;font-size:10.5px}
+body.app #tabbar button svg{padding:0;background:none!important;width:23px;height:23px}
+body.app #tabbar button[aria-current=true]{background:#e2efe5;color:var(--deep)}
+body.app #tabbar em{top:3px;left:calc(50% + 6px)}
+body.app .wrap{padding-bottom:calc(110px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+body.app .toast{bottom:calc(100px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
 </style>
 </head>
 <body>
@@ -399,7 +409,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='22 (Dec 23)';
+const APPV='23 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};

@@ -93,3 +93,13 @@ body.app.lgt .hero{margin-top:-16px;padding-top:30px}
    (it reads as part of the tab bar) and let the light grey come from the body, which grows with the content. */
 html.appbg{background:#fff}
 html.appbg body.app{height:auto;min-height:100vh;background:var(--bg)}
+/* ===== Floating dock (replaces the full-width tab bar) ===== */
+html.appbg{background:var(--dockpage,#eef1ec)}
+body.app #tabbar{left:14px;right:14px;bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) + 4px));max-width:520px;margin:0 auto;
+  padding:6px;border-radius:30px;background:#fff;box-shadow:0 10px 30px rgba(13,44,27,.16),0 2px 6px rgba(13,44,27,.08);border:1px solid rgba(13,44,27,.05)}
+body.app #tabbar button{min-height:54px;padding:6px 0 5px;border-radius:24px;gap:3px;font-size:10.5px}
+body.app #tabbar button svg{padding:0;background:none!important;width:23px;height:23px}
+body.app #tabbar button[aria-current=true]{background:#e2efe5;color:var(--deep)}
+body.app #tabbar em{top:3px;left:calc(50% + 6px)}
+body.app .wrap{padding-bottom:calc(110px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+body.app .toast{bottom:calc(100px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
