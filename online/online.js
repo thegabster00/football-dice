@@ -105,13 +105,23 @@ function autoChallenge(roller,tds){const d=1-roller;
 
 /* ---------- rolling ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function show(dice,label){if(window.__fdFast)return; // automated tests skip the animation
-  rolling={dice:dice.map(x=>({...x,v:d6()})),label};render();
-  for(let i=0;i<7;i++){await sleep(85);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
-  rolling.dice=dice;paintRoll();await sleep(650);rolling=null}
+// The roll: dice tumble for about a second, land with a bounce, and the result is kept (S.lastDice) so both players see it.
+async function show(dice,label){S.lastDice={dice:dice.map(x=>({k:x.k,v:x.v})),label,who:S.names[mySide()],t:Date.now()};seenDice=S.lastDice.t;
+  if(window.__fdFast)return; // automated tests skip the animation
+  rolling={dice:dice.map(x=>({...x,v:d6()})),label,phase:'tumble'};render();
+  for(let i=0;i<11;i++){await sleep(90);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
+  rolling.dice=dice;rolling.phase='land';paintRoll();await sleep(1300);rolling=null}
+let seenDice=0;
 function paintRoll(){const el=document.getElementById('rollbox');if(el)el.innerHTML=rollHTML()}
 const dieFace=(n,k)=>`<span class="rd ${k}" aria-label="${k==='w'?'White':'Green'} die ${n}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
-const rollHTML=()=>rolling?`<p class="big">${esc(rolling.label)}</p><div class="rdice">${rolling.dice.map(x=>dieFace(x.v,x.k)).join('')}</div>`:'';
+const rollHTML=()=>rolling?`<div class="rdice ${rolling.phase}">${rolling.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><p class="big rl">${rolling.phase==='land'?esc(rolling.label):'Rolling…'}</p>`:'';
+// A roll button drawn as the dice it rolls (w = white, g = green).
+const miniDie=(k,n)=>`<span class="md ${k}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
+const dbtn=(o,v,kinds,title,sub,dis)=>`<button class="dbtn" data-o="${o}" data-v="${v}" ${dis?'disabled':''}><span class="dset">${kinds.split('').map((k,i)=>miniDie(k,[5,3,6][i]||4)).join('')}</span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</button>`;
+// The last roll, kept on screen for both players until the next one.
+function lastRollV(){const d=S.lastDice;if(!d||rolling)return '';const fresh=d.t>seenDice;seenDice=Math.max(seenDice,d.t);
+  const res=S.log.length?S.log[S.log.length-1].t:'';
+  return `<div class="lastroll"><div class="rdice${fresh?' land':''}">${d.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><span><small>Last roll${d.who?' · '+esc(d.who):''}</small><b>${esc(d.label)}</b><em>${esc(res)}</em></span></div>`}
 // A play from scrimmage or a return: white die picks the row (unless an audible set it), green dice the column.
 async function playRoll(n,row){const ret=S.phase==='kret'||S.phase==='pret',dc=ret?null:dcall(),w=row||(dc&&dc.aud)||d6(),gs=[];
   for(let i=0;i<n;i++)gs.push(d6());const col=n?gs.reduce((a,b)=>a+b,0):1;
@@ -307,12 +317,12 @@ function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
   if(ph==='play'){const dc=S.hold?null:dcall(),gl=S.pos>=95,need=fgNeed(100-S.pos),bl=dc&&dc.blitz==='dice',ar=S.audRow;
     let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}</span></div>${callNote(dc)}`;
     if(S.hold)h+=`<div class="note">Holding: ${nm(d)} made you reroll. Roll again; they'll take the reroll or the penalty, whichever is worse for you.</div>`;
-    if(ar)return h+`<div class="prompt"><p class="big">Audible: row ${ar}</p><p>Now roll the green dice.</p><div class="row"><button class="pri" data-o="audGo" data-v="1" ${bl&&gl?'disabled':''}>1 green die</button><button class="pri" data-o="audGo" data-v="2" ${bl&&!gl?'disabled':''}>2 green dice</button></div></div>`;
+    if(ar)return h+`<div class="prompt"><p class="big">Audible: row ${ar}</p><p>Now roll the green dice.</p><div class="dgrid">${dbtn('audGo',1,'g','1 green','columns 1–6',bl&&gl)}${dbtn('audGo',2,'gg','2 green','columns 2–12',bl&&!gl)}</div></div>`;
     if(gtab==='aud')return h+`<div class="prompt"><p class="big">Audible: pick your row</p>${dc&&dc.aud?`<p class="mut">${nm(d)} called a defensive audible too, so there's a dice-off: high roll picks the row.</p>`:''}<div class="row">${[1,2,3,4,5,6].map(r=>`<button data-o="audRow" data-v="${r}">Row ${r}</button>`).join('')}</div><div class="row"><button class="ghost" data-o="tab" data-v="game">Cancel</button></div></div>`;
-    h+=`<div class="prompt"><p class="big">Roll</p><div class="row">
-      <button class="pri" data-o="play" data-v="1" ${bl&&gl?'disabled':''}>White + 1 green</button>
-      <button class="pri" data-o="play" data-v="2" ${bl&&!gl?'disabled':''}>White + 2 green</button>
-      ${gl?`<button class="pri" data-o="play" data-v="0" ${bl?'disabled':''}>White only (column 1)</button>`:''}</div>
+    h+=`<div class="prompt"><p class="big">Tap the dice to roll</p><div class="dgrid">
+      ${dbtn('play',1,'wg','White + 1 green','smaller gains, columns 1–6',bl&&gl)}
+      ${dbtn('play',2,'wgg','White + 2 green','bigger plays, columns 2–12',bl&&!gl)}
+      ${gl?dbtn('play',0,'w','White only','column 1, inside the 5',bl):''}</div>
       <div class="row">${S.hold?'':`<button data-o="punt">Punt</button><button data-o="fg" ${need?'':'disabled'}>Field goal<small> ${need?need+'+':'out of range'}</small></button>
       <button data-o="tab" data-v="trick" ${S.trick[o]?'':'disabled'}>Trick play<small> ${S.trick[o]} left</small></button>
       <button class="ghost" data-o="aud" ${S.aud[o]&&!(dc&&dc.aud&&false)?'':'disabled'}>Audible<small> ${S.aud[o]} left</small></button>
@@ -326,10 +336,10 @@ function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
       <div class="row"><button class="ghost" data-o="tab" data-v="game">Cancel</button></div></div>`;
     return h}
   if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">You're out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick for a bonus possession. Miss it and the game is over.</p><div class="row"><button class="pri" data-o="onside">Try the onside kick</button><button class="ghost" data-o="concede">End the game</button></div></div>`;
-  if(ph==='kickoff'||ph==='free')return `<div class="sit"><b>${ph==='free'?'Free kick after the safety':'Kick off'}</b><span>from ${ph==='free'?'your own 20':'the 50'}</span></div><div class="prompt"><div class="row"><button class="pri" data-o="kick" data-v="1">1 green die</button><button class="pri" data-o="kick" data-v="2">2 green dice</button>${ph==='kickoff'?'<button data-o="onside">Onside kick</button>':''}</div>${kv(ph==='free'?'free':'kick',ph==='free'?20:50)}</div>`;
-  if(ph==='punt')return `<div class="sit"><b>Punt</b><span>from ${yl(S.pos)}</span></div><div class="prompt"><div class="row"><button class="pri" data-o="puntRoll" data-v="1">1 green die</button><button class="pri" data-o="puntRoll" data-v="2">2 green dice</button><button class="ghost" data-o="cancel">Cancel</button></div>${kv('punt',S.pos)}</div>`;
-  if(ph==='kret'||ph==='pret')return `<div class="sit"><b>${S.kind==='blk'?'Blocked punt!':ph==='kret'?'Kickoff to you':S.kind==='free'?'Free kick to you':'Punt to you'}</b><span>ball at ${yl(S.spot)}</span></div><div class="prompt"><div class="row">${ph==='kret'?'<button data-o="fair">Fair catch: own 25</button>':`<button data-o="take">Take it at ${yl(S.spot)}</button>`}<button class="pri" data-o="ret" data-v="1">Return: white + 1 green</button><button class="pri" data-o="ret" data-v="2">Return: white + 2 green</button></div></div>`;
-  if(ph==='pat')return `<div class="prompt"><p class="big">Touchdown! Try for 1 or 2</p><div class="row"><button class="pri" data-o="pat" data-v="xp">Extra point (2–6)</button><button class="pri" data-o="pat" data-v="tp">Two-point try (2, 4, 6)</button></div></div>`;
+  if(ph==='kickoff'||ph==='free')return `<div class="sit"><b>${ph==='free'?'Free kick after the safety':'Kick off'}</b><span>from ${ph==='free'?'your own 20':'the 50'}</span></div><div class="prompt"><div class="dgrid">${dbtn('kick',1,'g','1 green die','shorter kick')}${dbtn('kick',2,'gg','2 green dice','longer kick, 12 rerolls')}</div>${ph==='kickoff'?'<div class="row"><button data-o="onside">Onside kick</button></div>':''}${kv(ph==='free'?'free':'kick',ph==='free'?20:50)}</div>`;
+  if(ph==='punt')return `<div class="sit"><b>Punt</b><span>from ${yl(S.pos)}</span></div><div class="prompt"><div class="dgrid">${dbtn('puntRoll',1,'g','1 green die','shorter punt')}${dbtn('puntRoll',2,'gg','2 green dice','longer punt, 12 is blocked')}</div><div class="row"><button class="ghost" data-o="cancel">Cancel</button></div>${kv('punt',S.pos)}</div>`;
+  if(ph==='kret'||ph==='pret')return `<div class="sit"><b>${S.kind==='blk'?'Blocked punt!':ph==='kret'?'Kickoff to you':S.kind==='free'?'Free kick to you':'Punt to you'}</b><span>ball at ${yl(S.spot)}</span></div><div class="prompt"><div class="row">${ph==='kret'?'<button data-o="fair">Fair catch: own 25</button>':`<button data-o="take">Take it at ${yl(S.spot)}</button>`}</div><p class="mut">Or return it:</p><div class="dgrid">${dbtn('ret',1,'wg','White + 1 green','safer return')}${dbtn('ret',2,'wgg','White + 2 green','bigger return')}</div></div>`;
+  if(ph==='pat')return `<div class="prompt"><p class="big">Touchdown! Try for 1 or 2</p><div class="dgrid">${dbtn('pat','xp','w','Extra point','white die: 2–6 good')}${dbtn('pat','tp','w','Two-point try','white die: 2, 4, 6 good')}</div></div>`;
   if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>Spend a timeout to erase it and replay the down, or it's a turnover.${S.tos?' You just used one, so a second in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-o="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-o="eatTO">Turnover</button></div></div>`;
   if(ph==='fg'||ph==='trick'||ph==='tqb'||ph==='thm'||ph==='tfp'||ph==='onside'||ph==='chal')return `<div class="prompt"><p>Something was interrupted.</p><div class="row"><button data-o="cancel">Back to the snap</button></div></div>`;
   return ''}
@@ -341,7 +351,7 @@ function gameV(){const me=mySide(),o=S.off;
   const top=`<section class="sb">${team(0)}<div class="mid"><small>${S.ot?'Overtime '+S.ot:WX[S.wx||'clear']}</small></div>${team(1)}</section>`;
   if(gtab==='box')return top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
   if(gtab==='log')return top+'<h3>Play by play</h3>'+logv();
-  let h=top+field();
+  let h=top+field()+lastRollV();
   if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
   else if(myTurn())h+=myPanel();
   else if(G.p0!==MY()&&G.p1!==MY())h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))} to play</p></div>`;

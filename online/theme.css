@@ -118,3 +118,26 @@ body.app .chips button[aria-selected=true]{background:var(--deep);color:#fff;bor
 .mod.sheet{text-align:center;padding:24px 20px 18px;border-radius:24px}.mod.sheet h3{margin:12px 0 6px;font:700 22px/1.2 Barlow,sans-serif;text-transform:none;color:var(--ink)}
 .mod.sheet p{margin:0 0 18px;font-size:15px;line-height:1.45}.mod.sheet button{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:14px;font-size:18px}
 .mod.sheet .bell{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#fff4b8;color:#7a6400}
+/* ===== Dice ===== */
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+body.app .dbtn{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:116px;padding:14px 8px 12px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px rgba(13,44,27,.07);color:var(--ink);text-align:center}
+body.app .dbtn:active:not(:disabled){transform:scale(.97)}
+.dbtn b{font:700 17px/1.1 Barlow,sans-serif;text-transform:none}.dbtn small{font:400 12.5px/1.2 Barlow,sans-serif;color:var(--mut)}
+.dset{display:flex;gap:6px;align-items:center;justify-content:center;height:44px}
+.md{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08)}.md svg{width:30px;height:30px}
+.md.w{background:#f7f7f2}.md.g{background:#1f8a4c}
+.dset .md:nth-child(1){transform:rotate(-8deg)}.dset .md:nth-child(2){transform:rotate(6deg) translateY(-3px)}.dset .md:nth-child(3){transform:rotate(-4deg)}
+/* the roll */
+#rollbox{text-align:center;padding:26px 12px 18px}
+#rollbox .rdice{justify-content:center;gap:16px;min-height:90px;align-items:center}
+#rollbox .rd{width:72px;height:72px;border-radius:16px}#rollbox .rd svg{width:56px;height:56px}
+.rdice.tumble .rd{animation:tumble .36s linear infinite;animation-delay:calc(var(--i) * -.12s)}
+@keyframes tumble{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-22px) rotate(95deg)}50%{transform:translateY(-6px) rotate(190deg)}75%{transform:translateY(-18px) rotate(280deg)}100%{transform:translateY(0) rotate(360deg)}}
+.rdice.land .rd{animation:land .55s cubic-bezier(.25,1.6,.45,1) both;animation-delay:calc(var(--i) * .08s)}
+@keyframes land{0%{transform:translateY(-26px) rotate(-35deg) scale(1.15)}60%{transform:translateY(4px) rotate(6deg) scale(.97)}100%{transform:none}}
+.rl{margin:14px 0 0!important;font-size:22px!important}
+/* the last roll, kept for both players */
+.lastroll{display:flex;align-items:center;gap:14px;margin:10px 0;padding:12px 14px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+.lastroll .rdice{margin:0;gap:6px;flex:none}.lastroll .rd{width:40px;height:40px;border-radius:10px}.lastroll .rd svg{width:30px;height:30px}
+.lastroll>span{display:flex;flex-direction:column;min-width:0}.lastroll small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.lastroll b{font:700 16px/1.2 Barlow,sans-serif}.lastroll em{font-style:normal;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
