@@ -464,7 +464,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='39 (Dec 23)';
+const APPV='41 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1152,12 +1152,13 @@ function summarize(){const me=mySide(),t=S.turnStart;if(!t||me<0)return '';const
   if(!p.length&&dy)p.push(dy);
   const sc=`${S.names[0]} ${S.score[0]}–${S.score[1]} ${S.names[1]}`;
   return p.length?`${S.names[me]}: ${p.join(', ')} (${sc})`:`${sc}`}
-async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';if(S)markTurn();
+async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
-    await push(S.phase==='over'?'final':null);if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+    const saved=await push(S.phase==='over'?'final':null);
+    if(saved)await playAnims();else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{busy=false;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
@@ -1197,8 +1198,12 @@ function autoChallenge(roller,tds){const d=1-roller;
 /* ---------- rolling ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The roll: dice tumble for about a second, land with a bounce, and the result is kept (S.lastDice) so both players see it.
+// A roll is applied and SAVED first; the animation plays after the save (so closing the app can't undo a roll).
+let animQ=[];
 async function show(dice,label){S.lastDice={dice:dice.map(x=>({k:x.k,v:x.v})),label,who:S.names[mySide()],t:Date.now()};seenDice=S.lastDice.t;
-  if(window.__fdFast)return; // automated tests skip the animation
+  animQ.push({dice:dice.map(x=>({...x})),label})}
+async function playAnims(){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await animate(a.dice,a.label)}
+async function animate(dice,label){
   rolling={dice:dice.map(x=>({...x,v:d6()})),label,phase:'tumble'};render();
   for(let i=0;i<11;i++){await sleep(90);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;rolling.phase='land';paintRoll();await sleep(1300);rolling=null}
@@ -1920,6 +1925,13 @@ function maybeAskPush(){
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=pa-yes],[data-n=pa-no]');if(!b)return;ls.set('fdo.asked',1);ovl.innerHTML='';
   if(b.dataset.n==='pa-yes')await enablePush();else toast('You can turn them on any time from the Me tab')},true);
 const _ll2=loadLobby;loadLobby=async function(){await _ll2();setTimeout(maybeAskPush,600)};
+
+/* ---------- opening what a notification points at, with the latest state ---------- */
+async function openFromUrl(u){try{const q=new URL(u,location.href).searchParams;
+  if(q.get('game'))return openGame(q.get('game'));if(q.get('league'))return openLeague(q.get('league'));if(q.get('tab')==='friends')return goTab('friends');return goTab('lobby')}catch(e){}}
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openFromUrl(e.data.url)});
+// Coming back to the app on a game: load its current state right away (newer copies only).
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&G&&!busy&&!rolling)openGame(G.id)});
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

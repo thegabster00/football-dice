@@ -71,12 +71,13 @@ function summarize(){const me=mySide(),t=S.turnStart;if(!t||me<0)return '';const
   if(!p.length&&dy)p.push(dy);
   const sc=`${S.names[0]} ${S.score[0]}–${S.score[1]} ${S.names[1]}`;
   return p.length?`${S.names[me]}: ${p.join(', ')} (${sc})`:`${sc}`}
-async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';if(S)markTurn();
+async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
-    await push(S.phase==='over'?'final':null);if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+    const saved=await push(S.phase==='over'?'final':null);
+    if(saved)await playAnims();else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{busy=false;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
@@ -116,8 +117,12 @@ function autoChallenge(roller,tds){const d=1-roller;
 /* ---------- rolling ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The roll: dice tumble for about a second, land with a bounce, and the result is kept (S.lastDice) so both players see it.
+// A roll is applied and SAVED first; the animation plays after the save (so closing the app can't undo a roll).
+let animQ=[];
 async function show(dice,label){S.lastDice={dice:dice.map(x=>({k:x.k,v:x.v})),label,who:S.names[mySide()],t:Date.now()};seenDice=S.lastDice.t;
-  if(window.__fdFast)return; // automated tests skip the animation
+  animQ.push({dice:dice.map(x=>({...x})),label})}
+async function playAnims(){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await animate(a.dice,a.label)}
+async function animate(dice,label){
   rolling={dice:dice.map(x=>({...x,v:d6()})),label,phase:'tumble'};render();
   for(let i=0;i<11;i++){await sleep(90);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;rolling.phase='land';paintRoll();await sleep(1300);rolling=null}

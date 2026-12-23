@@ -1,5 +1,5 @@
 // Offline support: the app files come from the cache first; fonts are cached the first time they load.
-const V = 'fd-v43';
+const V = 'fd-v45';
 const SHELL = ['./', './index.html', './online.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,7 +21,9 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(page)));
     return;
   }
-  // Everything else (icons, fonts): cache first.
+  // Game data (the Supabase server) and anything else not ours or the fonts: never touch it, always live.
+  if (url.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
+  // Everything else of ours (icons, fonts): cache first.
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
     if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); }
     return r;
@@ -41,7 +43,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './online.html', self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if ('navigate' in c) return c.navigate(url).then(w => w && w.focus());
+    // An open app window: tell it which game/league to open (reliable on iPhone), then bring it forward.
+    for (const c of cs) { c.postMessage({ type: 'open', url }); return c.focus ? c.focus().catch(() => {}) : null; }
     return clients.openWindow(url);
   }));
 });

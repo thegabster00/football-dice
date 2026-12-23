@@ -255,3 +255,10 @@ function maybeAskPush(){
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=pa-yes],[data-n=pa-no]');if(!b)return;ls.set('fdo.asked',1);ovl.innerHTML='';
   if(b.dataset.n==='pa-yes')await enablePush();else toast('You can turn them on any time from the Me tab')},true);
 const _ll2=loadLobby;loadLobby=async function(){await _ll2();setTimeout(maybeAskPush,600)};
+
+/* ---------- opening what a notification points at, with the latest state ---------- */
+async function openFromUrl(u){try{const q=new URL(u,location.href).searchParams;
+  if(q.get('game'))return openGame(q.get('game'));if(q.get('league'))return openLeague(q.get('league'));if(q.get('tab')==='friends')return goTab('friends');return goTab('lobby')}catch(e){}}
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openFromUrl(e.data.url)});
+// Coming back to the app on a game: load its current state right away (newer copies only).
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&G&&!busy&&!rolling)openGame(G.id)});
