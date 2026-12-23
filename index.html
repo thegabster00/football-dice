@@ -30,6 +30,15 @@ button.bad{background:#7a2416}
 .wrap{max-width:900px;margin:0 auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 body{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 input{-webkit-user-select:text;user-select:text}
+.g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"c c" "l r" "t t";gap:12px}
+.g3>.ctr{grid-area:c}.g3>.tl{grid-area:t}.side.l{grid-area:l}.side.r{grid-area:r}
+.side{background:var(--panel);border-radius:14px;padding:12px;border-top:4px solid transparent;align-self:start}.side.on{border-top-color:var(--yel)}
+.side h3{margin:0 0 10px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}.side h3 small{font-size:14px;color:var(--mut)}
+.side button{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:54px;margin-bottom:8px;text-align:left;line-height:1.15}.side button small{font:500 14px Barlow,sans-serif;opacity:.85}
+.side .mut{margin:0;font-size:15px}
+@media(min-width:1160px){.wrap.wide{max-width:none}.wrap.wide header{max-width:868px;margin:0 auto}
+  .g3{grid-template-columns:minmax(120px,1fr) 868px minmax(120px,1fr);grid-template-areas:"l c r" ". t .";gap:14px}
+  .side{position:sticky;top:12px;margin-top:4px}}
 header{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
 h1{font:400 26px/1.05 Graduate,serif;margin:0;flex:1 1 auto;letter-spacing:.5px}
 nav{display:flex;gap:4px}
@@ -433,6 +442,20 @@ function team(t){const has=S.off===t&&!['over','otstart','kickoff','punt','onsid
   return `<div class="tm${has||recv?' has':''}"><h2><i></i>${nm(t)}</h2><div class="pts">${S.score[t]}</div>
   <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Hint <b>${S.hint?S.hint[t]:0}</b></span><span>Trick <b>${S.trick?S.trick[t]:0}</b></span><span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span></div></div>`}
 function clockTxt(){const c=S.clock,l=c.run?Math.max(0,c.left-(Date.now()-c.t0)):c.left,s=Math.ceil(l/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function side(t){
+  const o=S.off,ph=S.phase,isO=t===o,me=esc(S.names[t]),k=(a,n)=>`<small>${n} left</small>`;
+  let b='';
+  if(ph==='play'){
+    if(isO){const need=fgNeed(100-S.pos),tr=S.trick?S.trick[t]:0,hn=S.hint?S.hint[t]:0;
+      b+=`<button data-a="go" data-v="punt">Punt</button>
+      <button data-a="go" data-v="fg" ${need?'':'disabled'}>Field goal<small>${need?`need ${need}+`:'out of range'}</small></button>
+      <button data-a="go" data-v="trick" ${tr?'':'disabled'}>Trick play${k(0,tr)}</button>
+      <button class="ghost" data-a="aud" data-v="${t}" ${S.aud[t]?'':'disabled'}>Audible${k(0,S.aud[t])}</button>
+      <button class="ghost" data-a="hint" ${hn?'':'disabled'}>Coach hint${k(0,hn)}</button>`}
+    else b+=`<button class="ghost" data-a="blz" data-v="${t}" ${S.blz[t]?'':'disabled'}>Blitz${k(0,S.blz[t])}</button>
+      <button class="ghost" data-a="aud" data-v="${t}" ${S.aud[t]?'':'disabled'}>Audible${k(0,S.aud[t])}</button>`;
+    if(S.rr&&S.rr.off===t&&S.to[t]>0&&!S.hold)b+=`<button data-a="reroll">Timeout: erase last roll<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`}
+  return `<aside class="side ${t?'r':'l'}${isO&&ph==='play'?' on':''}" aria-label="${me} calls"><h3>${me}<small>${ph==='play'?(isO?'Offense':'Defense'):''}</small></h3>${b||'<p class="mut">Nothing to call right now.</p>'}</aside>`}
 function panel(){
   const o=S.off,d=1-o,ph=S.phase;
   if(ph==='play'){
@@ -440,9 +463,7 @@ function panel(){
     let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}${S.pos>=95?' · white die only is allowed (column 1)':''}</span></div>`;
     if(S.score[o]>S.score[d]&&left(d)===0)h+=`<div class="note">${nm(d)} have no possessions left. <button class="pri" data-a="kneel" style="margin-left:8px">Kneel it out: end the game</button></div>`;
     if(S.hold)h+=`<div class="note">Holding: the defense asked for a reroll. Tap the new roll, then choose.</div>`;
-    h+=chart('cell')+`<div class="row"><button data-a="go" data-v="punt">Punt</button><button data-a="go" data-v="trick" ${S.trick&&S.trick[o]?'':'disabled'}>Trick play (${S.trick?S.trick[o]:0})</button><button data-a="go" data-v="fg" ${need?'':'disabled'}>Field goal${need?` · need ${need}+`:' · out of range'}</button>`;
-    if(S.rr&&S.to[S.rr.off]>0&&!S.hold)h+=`<button data-a="reroll">${esc(S.names[S.rr.off])} timeout: erase last roll${S.rr.tos?' (2nd in a row = turnover)':''}</button>`;
-    h+=`</div><div class="row"><button class="ghost" data-a="blz" data-v="${d}" ${S.blz[d]?'':'disabled'}>${nm(d)} blitz</button><button class="ghost" data-a="aud" data-v="${o}" ${S.aud[o]?'':'disabled'}>${nm(o)} audible</button><button class="ghost" data-a="hint" ${S.hint&&S.hint[o]?'':'disabled'}>${nm(o)} coach hint (${S.hint?S.hint[o]:0})</button><button class="ghost" data-a="aud" data-v="${d}" ${S.aud[d]?'':'disabled'}>${nm(d)} audible</button></div>`;
+    h+=chart('cell');
     return h}
   if(ph==='kickoff'&&S.last)return `<div class="prompt"><p class="big">${nm(o)} are out of possessions, down ${S.score[d]-S.score[o]}</p><p>Recover an onside kick to earn a bonus possession. Miss it and ${nm(d)} get the ball at the 50 and can kneel it out.</p><div class="row"><button class="pri" data-a="go" data-v="onside">Try the onside kick</button><button class="ghost" data-a="concede">End the game</button></div></div>`;
   if(ph==='kickoff')return `<div class="sit"><b>${nm(o)} kick off</b><span>from the 50 · roll 1 or 2 green dice</span></div>${krow('kick')}<div class="row"><button class="ghost" data-a="go" data-v="onside">Onside kick instead</button></div>`;
@@ -534,6 +555,7 @@ function setup(){
   <label for="first">Who won the opening roll (gets the ball first)?</label><select id="first"><option value="0">First team</option><option value="1">Second team</option></select>
   <div class="row"><button class="pri" data-a="start">Kick off</button><button class="ghost" data-a="tab" data-v="chart">Check the Stats Chart</button></div></section>`}
 function render(){
+  document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
   document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart']]:[['game','Setup'],['rec','Records'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
   if(tab==='chart'){app.innerHTML=chartv();return}
   if(tab==='rec'){app.innerHTML=recordsv();return}
@@ -542,7 +564,7 @@ function render(){
   const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
   if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+tools;return}
   if(tab==='log'){app.innerHTML=top+'<h3>Play by play</h3>'+logv()+tools;return}
-  app.innerHTML=top+field()+panel()+tools;
+  app.innerHTML=`<div class="g3"><div class="ctr">${top+field()+panel()}</div>${side(0)}${side(1)}<div class="tl">${tools}</div></div>`;
   clearInterval(tmr);if(S.clock.run)tmr=setInterval(()=>{const b=document.querySelector('.clk');if(!b)return;b.textContent=clockTxt();if(clockTxt()==='0:00'){S.clock.run=false;S.clock.left=0;save();render();toast('Time!')}},250)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,f=A[a];if(!f)return;
   if(a==='cell'||a==='edit')return f(+b.dataset.r,+b.dataset.c);
