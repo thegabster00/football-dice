@@ -1,5 +1,5 @@
 // Offline support: the app files come from the cache first; fonts are cached the first time they load.
-const V = 'fd-v41';
+const V = 'fd-v42';
 const SHELL = ['./', './index.html', './online.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,11 +11,13 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // The page itself: try the network so updates arrive, fall back to the cached copy offline.
-  if (req.mode === 'navigate') {
-    // no-cache: always ask GitHub whether the page changed, instead of reusing a copy it said could be kept for 10 minutes.
+  // The app's pages (opened, or fetched by the app's update check): always from the network so updates arrive;
+  // the stored copy only when there's no connection. A plain request with no-store skips every other cache.
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  if (isPage && url.origin === location.origin) {
     const page = url.pathname.endsWith('online.html') ? './online.html' : './index.html';
-    e.respondWith(fetch(req, {cache: 'no-cache'}).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(page, c)); return r; })
+    e.respondWith(fetch(url.origin + url.pathname + url.search, {cache: 'no-store', credentials: 'same-origin'})
+      .then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(page, c)); } return r; })
       .catch(() => caches.match(page)));
     return;
   }

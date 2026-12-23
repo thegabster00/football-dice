@@ -180,7 +180,7 @@ async function refreshAll(){if(!ses||busy||rolling)return;const a=document.activ
   if(TABV.includes(view)){await Promise.all([loadFriends(),lobbyData()]);if(TABV.includes(view))render()}
   else if(view==='league'&&L)await openLeague(L.id)}
 setInterval(()=>{if(!document.hidden&&TABV.includes(view))refreshAll()},10e3); // backup for live updates on the main tabs
-async function checkUpdate(){try{const r=await fetch('online.html',{cache:'no-store'});const v=/const APPV='([^']+)'/.exec(await r.text());
+async function checkUpdate(){try{const r=await fetch('online.html?fresh='+Date.now(),{cache:'no-store'});const v=/const APPV='([^']+)'/.exec(await r.text());
   // only for a newer version number, and at most once a minute (the site can briefly serve an older copy right after an update)
   const last=+(sessionStorage.getItem('fdo.upd')||0);if(v&&parseInt(v[1])>parseInt(APPV)&&Date.now()-last>60e3&&!busy&&!rolling){sessionStorage.setItem('fdo.upd',Date.now());toast('Updating to the latest version…');const reg=await navigator.serviceWorker?.getRegistration();await reg?.update().catch(()=>{});setTimeout(()=>location.reload(),600);return true}}catch(e){}return false}
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(await checkUpdate())return;if(Date.now()-lastFresh>5e3)refreshAll()});
