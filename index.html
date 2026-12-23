@@ -132,7 +132,7 @@ td.w{color:var(--yel);font-weight:600}
 .wx-wind::before{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%)}
 #wxc{position:fixed;pointer-events:none;z-index:2;border-radius:10px}
 .wxb{display:block;margin:6px auto 0;min-height:32px;padding:2px 10px;font-size:14px;background:#0d2216;color:var(--mut)}
-.tp{display:flex;align-items:center;gap:10px;margin-top:8px}.tp select{flex:1}.tp .lg{font-size:18px}
+.tp{display:flex;align-items:center;gap:10px;margin-top:8px}.tp select{flex:1}.tp button{flex:none}.tp .lg{font-size:18px}
 tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;padding-top:16px}
 .side h3 span{display:inline-flex;align-items:center}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
@@ -394,10 +394,13 @@ const A={
   reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
   close(){ovl.innerHTML=''},
   n(v){setupN=v;render()},
+  rteam(i){const o=document.getElementById('t'+(1-i)).value,opts=TEAMS.map(t=>t[0]).filter(a=>a!==o),ab=opts[Math.floor(Math.random()*opts.length)],s=document.getElementById('t'+i);
+    s.value=ab;draft['t'+i]=ab;document.getElementById('lp'+i).innerHTML=logo(ab,'big')},
   wx(){S.wx=WXK[(WXK.indexOf(S.wx||'clear')+1)%WXK.length];save();render()},
   start(){const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
     CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];
-    const w=document.getElementById('wx').value;S.nfl=[document.getElementById('t0').value,document.getElementById('t1').value];S.wx=w==='random'?WXK[Math.floor(Math.random()*WXK.length)]:w;draft={};
+    const w=document.getElementById('wx').value;S.nfl=[document.getElementById('t0').value,document.getElementById('t1').value];
+    for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?WXK[Math.floor(Math.random()*WXK.length)]:w;draft={};
     log(`${S.names[f]} won the opening roll and receive · weather: ${WX[S.wx]}`,f);save();render()},
   edit(r,c){edit(r,c,false)},
   restore(){const cu=CUSTOM.map(([r,c])=>C.p[r][c]);C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>C.p[r][c]=cu[i]);save();render();toast('Chart restored to the printed board')}
@@ -639,7 +642,7 @@ let draft={};
 function setup(){
   const lg=H.slice().sort((a,b)=>b.at-a.at)[0],last=lg?lg.names:['Visitor','Home'],lt=lg&&lg.nfl?lg.nfl:['',''];
   const dv=(id,v)=>draft[id]!==undefined?draft[id]:v;
-  const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span></div>`;
+  const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option><option value="random"${dv('t'+i,lt[i])==='random'?' selected':''}>Surprise me (picked at kickoff)</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button type="button" class="ghost" data-a="rteam" data-v="${i}">Random</button><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span></div>`;
   app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you. The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled.</p>
   <label for="n0">First team (left side)</label><input id="n0" maxlength="16" list="past" autocomplete="off" value="${esc(dv('n0',last[0]))}">${pick(0)}
   <label for="n1">Second team (home, right side)</label><input id="n1" maxlength="16" list="past" autocomplete="off" value="${esc(dv('n1',last[1]))}">${pick(1)}
@@ -666,6 +669,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='kick'||a==='punt'||a==='free')return f(+b.dataset.c);
   if(a==='eset'||a==='esel')return f(b);
   if(['tab','go','who','game','delAsk','del'].includes(a))return f(b.dataset.v);
+  if(a==='rteam')return f(+b.dataset.v);
   if(['fg','xp','tp','blz','aud','ot','n','chalRoll'].includes(a))return f(+b.dataset.v);
   if(a==='trick')return f(b.dataset.k,+b.dataset.v);
   f()});
