@@ -198,7 +198,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='15 (Dec 23)';
+const APPV='16 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -267,7 +267,8 @@ function safety(t,msg){const d=1-t;S.score[d]+=2;S.st[d].sf=(S.st[d].sf||0)+1;S.
   S.off=t;S.pos=20;S.phase='free'}
 function td(t){S.off=t;S.score[t]+=6;S.st[t].td++;S.phase='pat'}
 // Pick 6 and the like: the side with the ball loses it and the other side scores (then kicks the PAT).
-function defTD(loser){const w=1-loser;S.st[loser].tov++;S.poss[loser]++;S.hold=null;S.tos=false;S.noPoss=true;td(w)}
+// Both sides use a possession, as if the return were a one-play drive, so possessions keep alternating.
+function defTD(loser){const w=1-loser;S.st[loser].tov++;S.poss[loser]++;S.hold=null;S.tos=false;S.noPoss=false;td(w)}
 // A square can carry a name: "TYPE|Name", e.g. "P6|Pick 6" or "TD|Hail Mary".
 const T=v=>v.split('|')[0],LB=v=>v.includes('|')?v.slice(v.indexOf('|')+1):'';
 const BASE={NG:'No gain',TD:'Touchdown',TO:'TO',HOLD:'Offensive holding',FS:'False start',FUM:'Fumble',P6:'Pick 6: defense scores',HDG:'Half the distance to the goal','1ST':'First down','':'Not set'};
@@ -550,6 +551,8 @@ function side(t){
     else b+=`<button class="ghost" data-a="blz" data-v="${t}" ${S.blz[t]?'':'disabled'}>Blitz${k(0,S.blz[t])}</button>
       <button class="ghost" data-a="aud" data-v="${t}" ${S.aud[t]?'':'disabled'}>Audible${k(0,S.aud[t])}</button>`;
     if(S.rr&&S.rr.off===t&&S.to[t]>0&&!S.hold)b+=`<button data-a="reroll">Timeout: erase last roll<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`}
+  // Right after throwing a Pick 6 (before the extra point) the thrower can still call timeout to erase it.
+  if(ph==='pat'&&S.rr&&S.rr.off===t&&t!==S.off&&S.to[t]>0)b+=`<button data-a="reroll">Timeout: erase the Pick 6<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`;
   // The defense can challenge the offense's last roll (including a touchdown, before the extra point).
   if(S.rr&&S.flag&&S.flag[t]&&S.off===S.rr.off&&t===1-S.off&&(ph==='play'||ph==='pat')&&!S.hold)
     b+=`<button class="flag" data-a="chal" ${S.to[t]?'':'disabled'}>Challenge flag<small>${S.to[t]?'5–6 overturns the last play':'needs a timeout'}</small></button>`;
