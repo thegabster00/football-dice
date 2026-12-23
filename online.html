@@ -417,7 +417,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='27 (Dec 23)';
+const APPV='28 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1070,7 +1070,7 @@ async function push(kind){
   const over=S.phase==='over',a=actorSide(),body={state:S,turn:over?null:sideId(a),status:over?'over':'active',version:G.version+1};
   const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify(body)});
   if(!r||!r.length){toast('The game changed on the other phone. Reloading.');await openGame(G.id);return false}
-  G=r[0];if(kind)notify(G.id,kind);return true}
+  G=r[0];if(kind)notify(G.id,kind);nudge([G.p0,G.p1],{what:'game',game:G.id});return true}
 // Run one of my moves: the rules engine does the work, the defense's game plan answers for it, then save.
 // The start of my turn, for the possession summary in the other player's notification.
 function markTurn(){if(!S.turnStart||S.turnStart.who!==MY())S.turnStart={who:MY(),log:S.log.length,st:JSON.parse(JSON.stringify(S.st)),score:S.score.slice()}}
@@ -1245,14 +1245,14 @@ const CU_DEF=['P6|Pick 6','HDG','1ST'];
 async function sendChallenge(){const v=id=>document.getElementById(id).value;const opp=v('cop');if(!opp){toast('Pick an opponent');return}
   const home=v('chome')==='me',cust=[0,1,2].map(i=>v('cc'+i)),nfl={};nfl[MY()]=v('cteam');
   const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl}};
-  try{const r=await api('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');toast('Challenge sent');loadLobby()}catch(e){toast(e.message)}}
+  try{const r=await api('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');loadLobby()}catch(e){toast(e.message)}}
 async function answer(id,yes){const g=list.find(x=>x.id===id);if(!g)return;
-  try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');return loadLobby()}
+  try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');nudge([g.created_by],{what:'lobby'});return loadLobby()}
     const st=g.settings,nfl=Object.assign({},st.nfl);nfl[MY()]=document.getElementById('at-'+id).value;
     for(const p of [g.p0,g.p1])if(nfl[p]==='random'||nfl[p]===undefined){const used=Object.values(nfl);const opts=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=opts[Math.floor(Math.random()*opts.length)]}
     S=newState(g,nfl);const turn=sideId0(g,S.off);
     const r=await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'active',state:S,turn,version:g.version+1})});
-    notify(id,'accepted');await openGame(r[0].id)}
+    notify(id,'accepted');nudge([g.created_by],{what:'game',game:id});await openGame(r[0].id)}
   catch(e){toast(e.message);loadLobby()}}
 const sideId0=(g,t)=>t===0?g.p0:g.p1;
 // A new game from its settings: the chart with its custom squares, NFL teams, weather, and the opening dice roll.
@@ -1266,8 +1266,8 @@ async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).n
   for(const p of [G.p0,G.p1])if(!nfl[p]||nfl[p]==='random'){const used=Object.values(nfl);const o=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=o[Math.floor(Math.random()*o.length)]}
   const s=newState(G,nfl);
   const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify({state:s,turn:sideId0(G,s.off),version:G.version+1})});
-  if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn')}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
-async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})})}catch(e){toast(e.message)}loadLobby()}
+  if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn');nudge([G.p0,G.p1],{what:'game',game:G.id})}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
+async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})});nudge([g.p0,g.p1],{what:'lobby'})}catch(e){toast(e.message)}loadLobby()}
 
 /* ---------- game plan editor ---------- */
 async function savePlan(){const P={blitz:{on:[...document.querySelectorAll('[name=pb]:checked')].map(x=>x.value),type:document.getElementById('pbt').value},
@@ -1275,7 +1275,7 @@ async function savePlan(){const P={blitz:{on:[...document.querySelectorAll('[nam
   hold:document.getElementById('ph').value,chal:document.getElementById('pc').value};
   for(let i=0;i<3;i++){try{const r=(await api(`games?id=eq.${G.id}&select=*`))[0];const plans=Object.assign({},r.plans);plans[MY()]=P;
       const u=await api(`games?id=eq.${G.id}&version=eq.${r.version}`,{method:'PATCH',body:JSON.stringify({plans,version:r.version+1})});
-      if(u&&u.length){G=u[0];S=G.state;toast('Game plan saved');view='game';render();return}}catch(e){if(i===2)toast(e.message)}}}
+      if(u&&u.length){G=u[0];S=G.state;nudge([G.p0,G.p1],{what:'game',game:G.id});toast('Game plan saved');view='game';render();return}}catch(e){if(i===2)toast(e.message)}}}
 
 /* ---------- screens ---------- */
 const nav=items=>document.getElementById('nav').innerHTML=items.map(([k,l,cur])=>`<button data-o="${k}" aria-current="${!!cur}">${l}</button>`).join('');
@@ -1455,10 +1455,11 @@ async function leagueAdvance(id){
   const st=L.settings||{},base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
   if(L.status==='playoffs'){const br=bracket();if(!br)return;let made=false;
     for(const n of br.need){await rpc('fd_make_game',{l:id,a:n.away.id,b:n.home.id,s:{...base,slot:n.slot,stage:'playoff',round:n.r}});made=true}
-    if(made)LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);
+    if(made){LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);nudgeLeague()}
     const b2=bracket();if(b2&&b2.champ&&L.owner===MY())await setLeague({status:'done',settings:{...L.settings,champion:b2.champ.id}})}
   else if(L.status==='season'&&seasonDone()&&!qualifiers(st.playoffs,LM.length)&&L.owner===MY()){const top=standings()[0];if(top)await setLeague({status:'done',settings:{...L.settings,champion:top.id}})}}
-async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{method:'PATCH',body:JSON.stringify(patch)});if(r&&r[0])L=r[0]}
+async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{method:'PATCH',body:JSON.stringify(patch)});if(r&&r[0])L=r[0];nudgeLeague()}
+const nudgeLeague=()=>L&&nudge(LM.map(m=>m.user_id),{what:'league',league:L.id});
 
 /* ---------- actions ---------- */
 async function openLeague(id){clearInterval(poll);G=null;S=null;view='league';
@@ -1468,17 +1469,17 @@ async function createLeague(){const v=id=>document.getElementById(id).value;cons
   const settings={N:+v('ln'),rr:+v('lrr'),playoffs:fmt,cust:[0,1,2].map(i=>v('lc'+i))};
   try{const l=await rpc('fd_create_league',{lname:name,lsettings:settings,lteam:v('lteam')});toast(`League created. Code: ${l.code}`);await openLeague(l.id)}catch(e){toast(e.message)}}
 async function joinLeague(){const v=id=>document.getElementById(id).value;const code=v('jcode').trim();if(code.length<4){toast('Enter the league code');return}
-  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id)}catch(e){toast(e.message)}}
+  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id);nudgeLeague()}catch(e){toast(e.message)}}
 async function startSeason(){if(LM.length<2){toast('You need at least 2 players');return}
   try{await setLeague({status:'season'});const st=L.settings||{},rr=st.rr||1,base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
     const ids=LM.map(m=>m.user_id);
     for(let k=0;k<rr;k++)for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
       const flip=(i+j+k)%2===1,home=flip?ids[i]:ids[j],away=flip?ids[j]:ids[i];
       await rpc('fd_make_game',{l:L.id,a:away,b:home,s:{...base,slot:`s-${k}-${i}-${j}`,stage:'season'}})}
-    toast('Season started: every game is on the schedule');await openLeague(L.id)}catch(e){toast(e.message)}}
+    toast('Season started: every game is on the schedule');await openLeague(L.id);nudgeLeague()}catch(e){toast(e.message)}}
 async function startPlayoffs(){const q=qualifiers((L.settings||{}).playoffs,LM.length);
   try{const seeds=standings().slice(0,q).map(t=>t.id);await setLeague({status:'playoffs',settings:{...L.settings,seeds}});await leagueAdvance(L.id);toast('Playoffs are set');render()}catch(e){toast(e.message)}}
-async function leaveLeague(){try{await api(`league_members?league_id=eq.${L.id}&user_id=eq.${MY()}`,{method:'DELETE'});toast('You left the league');loadLobby()}catch(e){toast(e.message)}}
+async function leaveLeague(){try{nudgeLeague();await api(`league_members?league_id=eq.${L.id}&user_id=eq.${MY()}`,{method:'DELETE'});toast('You left the league');loadLobby()}catch(e){toast(e.message)}}
 async function deleteLeague(){if(!confirm(`Delete ${L.name} and all its games?`))return;try{await api(`games?league_id=eq.${L.id}`,{method:'DELETE'}).catch(()=>{});await api(`leagues?id=eq.${L.id}`,{method:'DELETE'});toast('League deleted');loadLobby()}catch(e){toast(e.message)}}
 
 /* ---------- screens ---------- */
@@ -1577,10 +1578,10 @@ const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
 const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
 async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
   try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
-    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`)}catch(e){toast(e.message)}
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}
   await loadFriends();render()}
-async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`)}catch(e){toast(e.message)}await loadFriends();render()}
-async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'});nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
 
 /* ---------- list rows ---------- */
 const rowBtn=(attrs,id,title,sub,right,cls='')=>`<li><button class="lr ${cls}" ${attrs}>${id?av(id):''}<span>${title}${sub?`<small>${sub}</small>`:''}</span>${right||''}<i class="chev">${svg('chev',18)}</i></button></li>`;
@@ -1739,6 +1740,32 @@ setTimeout(checkUpdate,4000);
   addEventListener('touchmove',e=>{if(y0==null)return;pulled=Math.max(0,e.touches[0].clientY-y0);ind.style.opacity=Math.min(1,pulled/70);ind.style.transform=`translate(-50%,${Math.min(pulled,90)*0.6}px) rotate(${pulled*3}deg)`},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;const go=pulled>70;y0=null;ind.style.transform='translate(-50%,0)';ind.style.opacity=go?1:0;
     if(go){ind.classList.add('spin');if(view==='game'&&G)await openGame(G.id);else await refreshAll();ind.classList.remove('spin');ind.style.opacity=0}})})();
+
+/* ---------- live updates ----------
+   While the app is open it keeps a live connection to the server and listens on its own channel. Every action nudges
+   the players it affects (a move, a challenge, a friend request, a league change), and their screen updates at once. */
+const RT_HOST=SB.replace(/^https:\/\//,'');
+let rtWS=null,rtBeat=null,rtTry=0,rtRef=0;
+function liveConnect(){if(!ses||document.hidden)return;if(rtWS&&(rtWS.readyState===0||rtWS.readyState===1))return;
+  const ws=new WebSocket(`wss://${RT_HOST}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);rtWS=ws;
+  ws.onopen=()=>{rtTry=0;ws.send(JSON.stringify({topic:`realtime:fd-u-${MY()}`,event:'phx_join',payload:{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[],private:false}},ref:String(++rtRef),join_ref:'1'}));
+    clearInterval(rtBeat);rtBeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++rtRef)}))},25e3)};
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}if(d.event==='broadcast'&&d.payload&&d.payload.event==='ping')onNudge(d.payload.payload||{})};
+  ws.onclose=()=>{clearInterval(rtBeat);if(rtWS===ws)rtWS=null;if(!document.hidden&&ses)setTimeout(liveConnect,Math.min(15e3,1000*2**rtTry++))}}
+// Tell other players something changed (fire and forget).
+function nudge(ids,msg){const to=[...new Set(ids)].filter(id=>id&&id!==MY());if(!to.length)return;
+  fetch(`${SB}/realtime/v1/api/broadcast`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({messages:to.map(id=>({topic:`fd-u-${id}`,event:'ping',payload:{...msg,from:MY()}}))})}).catch(()=>{})}
+let nudgeT=null;
+function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst of nudges (one per roll) becomes one refresh
+  if(busy||rolling){nudgeT=setTimeout(()=>onNudge(m),400);return}
+  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&r[0].version!==G.version){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
+  if(m.what==='league'&&view==='league'&&L&&L.id===m.league)return openLeague(L.id);
+  if(m.what==='friends'){await loadFriends();if(view==='friends'||TABV.includes(view))render();if(view!=='friends'){const inc=incoming().some(f=>f.a===m.from),fr=myFriends().includes(m.from);toast(inc?`${pn(m.from)} sent you a friend request`:fr?`You and ${pn(m.from)} are now friends`:`${pn(m.from)} updated your friendship`)}return}
+  if(TABV.includes(view))return refreshAll();
+  if(m.what==='game'||m.what==='lobby')try{list=(await api('games?select=*&order=updated_at.desc&limit=300')).filter(g=>g.p0===MY()||g.p1===MY());if(view==='game'||view==='plan')return;render()}catch(e){}},150)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveConnect()});
+setInterval(liveConnect,10e3);liveConnect();
+const _keep=keep;keep=function(d){_keep(d);setTimeout(liveConnect,100)};
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

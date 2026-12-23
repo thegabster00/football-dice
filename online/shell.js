@@ -27,10 +27,10 @@ const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
 const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
 async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
   try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
-    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`)}catch(e){toast(e.message)}
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}
   await loadFriends();render()}
-async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`)}catch(e){toast(e.message)}await loadFriends();render()}
-async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'});nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
 
 /* ---------- list rows ---------- */
 const rowBtn=(attrs,id,title,sub,right,cls='')=>`<li><button class="lr ${cls}" ${attrs}>${id?av(id):''}<span>${title}${sub?`<small>${sub}</small>`:''}</span>${right||''}<i class="chev">${svg('chev',18)}</i></button></li>`;
@@ -189,3 +189,29 @@ setTimeout(checkUpdate,4000);
   addEventListener('touchmove',e=>{if(y0==null)return;pulled=Math.max(0,e.touches[0].clientY-y0);ind.style.opacity=Math.min(1,pulled/70);ind.style.transform=`translate(-50%,${Math.min(pulled,90)*0.6}px) rotate(${pulled*3}deg)`},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;const go=pulled>70;y0=null;ind.style.transform='translate(-50%,0)';ind.style.opacity=go?1:0;
     if(go){ind.classList.add('spin');if(view==='game'&&G)await openGame(G.id);else await refreshAll();ind.classList.remove('spin');ind.style.opacity=0}})})();
+
+/* ---------- live updates ----------
+   While the app is open it keeps a live connection to the server and listens on its own channel. Every action nudges
+   the players it affects (a move, a challenge, a friend request, a league change), and their screen updates at once. */
+const RT_HOST=SB.replace(/^https:\/\//,'');
+let rtWS=null,rtBeat=null,rtTry=0,rtRef=0;
+function liveConnect(){if(!ses||document.hidden)return;if(rtWS&&(rtWS.readyState===0||rtWS.readyState===1))return;
+  const ws=new WebSocket(`wss://${RT_HOST}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);rtWS=ws;
+  ws.onopen=()=>{rtTry=0;ws.send(JSON.stringify({topic:`realtime:fd-u-${MY()}`,event:'phx_join',payload:{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[],private:false}},ref:String(++rtRef),join_ref:'1'}));
+    clearInterval(rtBeat);rtBeat=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++rtRef)}))},25e3)};
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}if(d.event==='broadcast'&&d.payload&&d.payload.event==='ping')onNudge(d.payload.payload||{})};
+  ws.onclose=()=>{clearInterval(rtBeat);if(rtWS===ws)rtWS=null;if(!document.hidden&&ses)setTimeout(liveConnect,Math.min(15e3,1000*2**rtTry++))}}
+// Tell other players something changed (fire and forget).
+function nudge(ids,msg){const to=[...new Set(ids)].filter(id=>id&&id!==MY());if(!to.length)return;
+  fetch(`${SB}/realtime/v1/api/broadcast`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({messages:to.map(id=>({topic:`fd-u-${id}`,event:'ping',payload:{...msg,from:MY()}}))})}).catch(()=>{})}
+let nudgeT=null;
+function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst of nudges (one per roll) becomes one refresh
+  if(busy||rolling){nudgeT=setTimeout(()=>onNudge(m),400);return}
+  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&r[0].version!==G.version){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
+  if(m.what==='league'&&view==='league'&&L&&L.id===m.league)return openLeague(L.id);
+  if(m.what==='friends'){await loadFriends();if(view==='friends'||TABV.includes(view))render();if(view!=='friends'){const inc=incoming().some(f=>f.a===m.from),fr=myFriends().includes(m.from);toast(inc?`${pn(m.from)} sent you a friend request`:fr?`You and ${pn(m.from)} are now friends`:`${pn(m.from)} updated your friendship`)}return}
+  if(TABV.includes(view))return refreshAll();
+  if(m.what==='game'||m.what==='lobby')try{list=(await api('games?select=*&order=updated_at.desc&limit=300')).filter(g=>g.p0===MY()||g.p1===MY());if(view==='game'||view==='plan')return;render()}catch(e){}},150)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveConnect()});
+setInterval(liveConnect,10e3);liveConnect();
+const _keep=keep;keep=function(d){_keep(d);setTimeout(liveConnect,100)};

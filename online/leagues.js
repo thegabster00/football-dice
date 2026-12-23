@@ -48,10 +48,11 @@ async function leagueAdvance(id){
   const st=L.settings||{},base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
   if(L.status==='playoffs'){const br=bracket();if(!br)return;let made=false;
     for(const n of br.need){await rpc('fd_make_game',{l:id,a:n.away.id,b:n.home.id,s:{...base,slot:n.slot,stage:'playoff',round:n.r}});made=true}
-    if(made)LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);
+    if(made){LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);nudgeLeague()}
     const b2=bracket();if(b2&&b2.champ&&L.owner===MY())await setLeague({status:'done',settings:{...L.settings,champion:b2.champ.id}})}
   else if(L.status==='season'&&seasonDone()&&!qualifiers(st.playoffs,LM.length)&&L.owner===MY()){const top=standings()[0];if(top)await setLeague({status:'done',settings:{...L.settings,champion:top.id}})}}
-async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{method:'PATCH',body:JSON.stringify(patch)});if(r&&r[0])L=r[0]}
+async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{method:'PATCH',body:JSON.stringify(patch)});if(r&&r[0])L=r[0];nudgeLeague()}
+const nudgeLeague=()=>L&&nudge(LM.map(m=>m.user_id),{what:'league',league:L.id});
 
 /* ---------- actions ---------- */
 async function openLeague(id){clearInterval(poll);G=null;S=null;view='league';
@@ -61,17 +62,17 @@ async function createLeague(){const v=id=>document.getElementById(id).value;cons
   const settings={N:+v('ln'),rr:+v('lrr'),playoffs:fmt,cust:[0,1,2].map(i=>v('lc'+i))};
   try{const l=await rpc('fd_create_league',{lname:name,lsettings:settings,lteam:v('lteam')});toast(`League created. Code: ${l.code}`);await openLeague(l.id)}catch(e){toast(e.message)}}
 async function joinLeague(){const v=id=>document.getElementById(id).value;const code=v('jcode').trim();if(code.length<4){toast('Enter the league code');return}
-  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id)}catch(e){toast(e.message)}}
+  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id);nudgeLeague()}catch(e){toast(e.message)}}
 async function startSeason(){if(LM.length<2){toast('You need at least 2 players');return}
   try{await setLeague({status:'season'});const st=L.settings||{},rr=st.rr||1,base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
     const ids=LM.map(m=>m.user_id);
     for(let k=0;k<rr;k++)for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
       const flip=(i+j+k)%2===1,home=flip?ids[i]:ids[j],away=flip?ids[j]:ids[i];
       await rpc('fd_make_game',{l:L.id,a:away,b:home,s:{...base,slot:`s-${k}-${i}-${j}`,stage:'season'}})}
-    toast('Season started: every game is on the schedule');await openLeague(L.id)}catch(e){toast(e.message)}}
+    toast('Season started: every game is on the schedule');await openLeague(L.id);nudgeLeague()}catch(e){toast(e.message)}}
 async function startPlayoffs(){const q=qualifiers((L.settings||{}).playoffs,LM.length);
   try{const seeds=standings().slice(0,q).map(t=>t.id);await setLeague({status:'playoffs',settings:{...L.settings,seeds}});await leagueAdvance(L.id);toast('Playoffs are set');render()}catch(e){toast(e.message)}}
-async function leaveLeague(){try{await api(`league_members?league_id=eq.${L.id}&user_id=eq.${MY()}`,{method:'DELETE'});toast('You left the league');loadLobby()}catch(e){toast(e.message)}}
+async function leaveLeague(){try{nudgeLeague();await api(`league_members?league_id=eq.${L.id}&user_id=eq.${MY()}`,{method:'DELETE'});toast('You left the league');loadLobby()}catch(e){toast(e.message)}}
 async function deleteLeague(){if(!confirm(`Delete ${L.name} and all its games?`))return;try{await api(`games?league_id=eq.${L.id}`,{method:'DELETE'}).catch(()=>{});await api(`leagues?id=eq.${L.id}`,{method:'DELETE'});toast('League deleted');loadLobby()}catch(e){toast(e.message)}}
 
 /* ---------- screens ---------- */

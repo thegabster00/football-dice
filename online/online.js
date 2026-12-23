@@ -36,7 +36,7 @@ async function push(kind){
   const over=S.phase==='over',a=actorSide(),body={state:S,turn:over?null:sideId(a),status:over?'over':'active',version:G.version+1};
   const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify(body)});
   if(!r||!r.length){toast('The game changed on the other phone. Reloading.');await openGame(G.id);return false}
-  G=r[0];if(kind)notify(G.id,kind);return true}
+  G=r[0];if(kind)notify(G.id,kind);nudge([G.p0,G.p1],{what:'game',game:G.id});return true}
 // Run one of my moves: the rules engine does the work, the defense's game plan answers for it, then save.
 // The start of my turn, for the possession summary in the other player's notification.
 function markTurn(){if(!S.turnStart||S.turnStart.who!==MY())S.turnStart={who:MY(),log:S.log.length,st:JSON.parse(JSON.stringify(S.st)),score:S.score.slice()}}
@@ -211,14 +211,14 @@ const CU_DEF=['P6|Pick 6','HDG','1ST'];
 async function sendChallenge(){const v=id=>document.getElementById(id).value;const opp=v('cop');if(!opp){toast('Pick an opponent');return}
   const home=v('chome')==='me',cust=[0,1,2].map(i=>v('cc'+i)),nfl={};nfl[MY()]=v('cteam');
   const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl}};
-  try{const r=await api('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');toast('Challenge sent');loadLobby()}catch(e){toast(e.message)}}
+  try{const r=await api('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');loadLobby()}catch(e){toast(e.message)}}
 async function answer(id,yes){const g=list.find(x=>x.id===id);if(!g)return;
-  try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');return loadLobby()}
+  try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');nudge([g.created_by],{what:'lobby'});return loadLobby()}
     const st=g.settings,nfl=Object.assign({},st.nfl);nfl[MY()]=document.getElementById('at-'+id).value;
     for(const p of [g.p0,g.p1])if(nfl[p]==='random'||nfl[p]===undefined){const used=Object.values(nfl);const opts=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=opts[Math.floor(Math.random()*opts.length)]}
     S=newState(g,nfl);const turn=sideId0(g,S.off);
     const r=await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'active',state:S,turn,version:g.version+1})});
-    notify(id,'accepted');await openGame(r[0].id)}
+    notify(id,'accepted');nudge([g.created_by],{what:'game',game:id});await openGame(r[0].id)}
   catch(e){toast(e.message);loadLobby()}}
 const sideId0=(g,t)=>t===0?g.p0:g.p1;
 // A new game from its settings: the chart with its custom squares, NFL teams, weather, and the opening dice roll.
@@ -232,8 +232,8 @@ async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).n
   for(const p of [G.p0,G.p1])if(!nfl[p]||nfl[p]==='random'){const used=Object.values(nfl);const o=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=o[Math.floor(Math.random()*o.length)]}
   const s=newState(G,nfl);
   const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify({state:s,turn:sideId0(G,s.off),version:G.version+1})});
-  if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn')}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
-async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})})}catch(e){toast(e.message)}loadLobby()}
+  if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn');nudge([G.p0,G.p1],{what:'game',game:G.id})}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
+async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})});nudge([g.p0,g.p1],{what:'lobby'})}catch(e){toast(e.message)}loadLobby()}
 
 /* ---------- game plan editor ---------- */
 async function savePlan(){const P={blitz:{on:[...document.querySelectorAll('[name=pb]:checked')].map(x=>x.value),type:document.getElementById('pbt').value},
@@ -241,7 +241,7 @@ async function savePlan(){const P={blitz:{on:[...document.querySelectorAll('[nam
   hold:document.getElementById('ph').value,chal:document.getElementById('pc').value};
   for(let i=0;i<3;i++){try{const r=(await api(`games?id=eq.${G.id}&select=*`))[0];const plans=Object.assign({},r.plans);plans[MY()]=P;
       const u=await api(`games?id=eq.${G.id}&version=eq.${r.version}`,{method:'PATCH',body:JSON.stringify({plans,version:r.version+1})});
-      if(u&&u.length){G=u[0];S=G.state;toast('Game plan saved');view='game';render();return}}catch(e){if(i===2)toast(e.message)}}}
+      if(u&&u.length){G=u[0];S=G.state;nudge([G.p0,G.p1],{what:'game',game:G.id});toast('Game plan saved');view='game';render();return}}catch(e){if(i===2)toast(e.message)}}}
 
 /* ---------- screens ---------- */
 const nav=items=>document.getElementById('nav').innerHTML=items.map(([k,l,cur])=>`<button data-o="${k}" aria-current="${!!cur}">${l}</button>`).join('');
