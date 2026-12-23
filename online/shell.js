@@ -163,4 +163,7 @@ meV=function(){const me=MY(),p=players.find(x=>x.id===me)||{},r=myRecord();
 // Large titles on the main tabs, like iOS.
 const _render2=render;
 render=function(){_render2();const tabs=ses&&!document.body.classList.contains('notabs')&&TABV.includes(view);document.body.classList.toggle('lgt',!!tabs);
-  if(tabs){const t=TB.querySelector('.tb-t');if(t)t.textContent={lobby:'Games',leagues:'Leagues',friends:'Friends',rules:'Rules',me:'Me'}[view]}}
+  if(tabs){const t=TB.querySelector('.tb-t');if(t)t.textContent={lobby:'Games',leagues:'Leagues',friends:'Friends',rules:'Rules',me:'Me'}[view];
+    // one tap back to Local from any main tab
+    const inn=TB.querySelector('.tb-in'),right=inn&&inn.lastElementChild;if(inn){const w=document.createElement('div');w.className='tb-right';
+      w.innerHTML=`<button class="tb-local" data-o="local" aria-label="Switch to Local">${svg('dice',16)}<span>Local</span></button>`;if(right&&right.matches('.tb-act'))w.append(right);else if(right)right.remove();inn.append(w)}}}

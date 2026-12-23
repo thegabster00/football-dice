@@ -44,6 +44,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
 h1{font:400 26px/1.05 Graduate,serif;margin:0;flex:1 1 auto;letter-spacing:.5px}
 nav{display:flex;gap:4px}
 nav button{background:transparent;padding:6px 12px;color:var(--mut)}
+nav .navsw{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;margin-left:4px;border-radius:10px;background:var(--yel);color:#14200f;font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;text-decoration:none}
 nav button[aria-current=true]{background:var(--panel);color:var(--ink)}
 .sb{background:var(--sb);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;border:2px solid #1b3a26}
 .tm{text-align:center}
@@ -203,7 +204,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='24 (Dec 23)';
+const APPV='25 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -736,7 +737,7 @@ function setup(){
   <p class="mut">App version ${APPV}</p></section>`}
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
-  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']]:[['game','Setup'],['rec','Records'],['chart','Chart'],['rules','Rules']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
+  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']]:[['game','Setup'],['rec','Records'],['chart','Chart'],['rules','Rules']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`);
   if(tab==='rules'){app.innerHTML=rulesV(false);wxPaint();return}
   if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
   if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
