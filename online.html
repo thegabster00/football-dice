@@ -155,6 +155,8 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .bar span{position:absolute;bottom:-20px;font:600 13px Barlow,sans-serif;color:var(--mut)}
 .mod.start>button,.mod.start>a{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:72px;margin:10px 0 0;padding:12px 16px;text-align:left;text-decoration:none;border-radius:12px;background:#245c3b;color:var(--ink)}
 .mod.start>button.pri{background:var(--yel);color:#14200f}.mod.start b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase}.mod.start span{font:400 15px Barlow,sans-serif;opacity:.85}
+.rules details.rule{background:var(--panel);border-radius:12px;margin:8px 0;padding:0 14px}.rules summary{font:700 19px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--ink);min-height:50px}
+.rules ul{margin:0 0 12px;padding-left:18px}.rules li{margin:6px 0;line-height:1.45}.hr{display:inline-block;background:var(--yel);color:#14200f;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:5px;vertical-align:1px}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
@@ -200,6 +202,73 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .swipe{margin:-4px 0 8px;font-size:14px}@media(min-width:900px){.swipe{display:none}}
 /* Online the dice pick the square: the chart and kick table are display-only. */
 .ochart .cl,.prompt .krow button{pointer-events:none;cursor:default}
+/* ===== App shell: top bar, tab bar, lists (iPhone-style) ===== */
+body.app .wrap>header{display:none}
+body.app .wrap{padding-top:calc(60px + env(safe-area-inset-top,0px));padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:640px}
+body.app.notabs .wrap{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+body.app.nobar .wrap{padding-top:env(safe-area-inset-top,0px)}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:8;padding-top:env(safe-area-inset-top,0px);background:rgba(6,19,11,.82);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid rgba(255,255,255,.07)}
+#topbar:empty{display:none}
+.tb-in{height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:640px;margin:0 auto;padding:0 6px}
+.tb-t{font:700 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw}
+.tb-back{justify-self:start;display:flex;align-items:center;background:none;color:var(--yel);padding:6px 6px 6px 2px;min-height:44px;font:600 17px Barlow,sans-serif}
+.tb-act{justify-self:end;background:none;color:var(--yel);min-height:44px;padding:6px 10px}
+#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:8;display:flex;justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background:rgba(6,19,11,.9);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid rgba(255,255,255,.07)}
+#tabbar:empty{display:none}
+#tabbar button{flex:1;max-width:110px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:#7f9c88;font:600 11px/1.1 Barlow,sans-serif;padding:6px 0 4px;min-height:50px;border-radius:0}
+#tabbar button[aria-current=true]{color:var(--yel)}
+#tabbar em{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5b3d;color:#fff;font:700 11px/18px Barlow,sans-serif;font-style:normal}
+button:active:not(:disabled){filter:brightness(1.15)}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:22px 4px 8px;font:700 13px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.list{list-style:none;margin:0 0 8px;padding:0;background:var(--panel);border-radius:16px;overflow:hidden}
+.list li+li{border-top:1px solid rgba(255,255,255,.06)}
+.lr{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 12px 10px 14px;background:none;border-radius:0;text-align:left;font:600 17px/1.2 Barlow,sans-serif;color:var(--ink)}
+.lr>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lr>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr small{font:400 14px/1.25 Barlow,sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .chev{display:flex;color:rgba(255,255,255,.28);margin-left:-4px}
+.lr.danger{color:#ff9b85}.lr>svg{color:var(--mut);flex:none}
+.lgname{display:flex!important;align-items:center;gap:8px}.lgname svg{color:var(--yel);flex:none}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:hsl(var(--h) 42% 34%);color:#fff;font:700 18px/1 Barlow,sans-serif;font-style:normal}
+.pill{flex:none;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--mut);font:700 13px/1 Barlow,sans-serif;white-space:nowrap}
+.pill.y{background:var(--yel);color:#14200f}.pill.w{background:rgba(123,224,127,.16);color:var(--good)}.pill.l{background:rgba(255,91,61,.14);color:#ff9b85}
+.empty{margin:0 0 8px;padding:18px 16px;border-radius:16px;background:var(--panel);color:var(--mut);text-align:center;font-size:15px}
+.cta{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:4px 0;border-radius:14px;background:var(--yel);color:#14200f;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.cta.alt{background:var(--panel);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.two button{min-height:48px}
+.tip{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--panel);color:var(--mut);font-size:14px}
+.link{background:none;color:var(--yel);min-height:0;padding:0 2px;font:600 14px Barlow,sans-serif;text-transform:none;letter-spacing:0}
+.sm{flex:none;min-height:34px;padding:4px 12px;border-radius:999px;font-size:15px}
+.search{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:0 12px;border-radius:12px;background:var(--panel);color:var(--mut)}
+.search input{flex:1;min-width:0;min-height:46px;border:0;background:none;color:var(--ink);font:16px Barlow,sans-serif;outline:none}
+.dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#56705f;vertical-align:1px}.dot.on{background:#3ddc68;box-shadow:0 0 0 3px rgba(61,220,104,.18)}
+.lr small.on{color:#86e28f}
+.fold{margin:18px 0 0}.fold>summary{min-height:44px;padding:0 4px;font:700 13px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.prof{display:flex;align-items:center;gap:14px}.prof .av{width:60px;height:60px;font-size:26px}.prof span{display:flex;flex-direction:column}.prof b{font-size:22px}.prof small{color:var(--mut)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.stats3 div{padding:12px 6px;border-radius:14px;background:var(--panel);text-align:center}.stats3 b{display:block;font:400 24px/1.1 Graduate,serif}.stats3 span{font-size:12px;color:var(--mut)}
+.center{text-align:center}
+.seg{display:flex;margin:2px 0 12px;padding:3px;border-radius:11px;background:#0a2314}.seg button{flex:1;min-height:34px;border-radius:9px;background:none;color:var(--mut);font:600 15px Barlow,sans-serif}.seg button[aria-current=true]{background:#1d5235;color:var(--ink)}
+.login-hero{text-align:center;padding:36px 0 4px}.login-hero img{width:92px;height:92px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4)}.login-hero h2{margin:14px 0 0;font:400 30px/1 Graduate,serif;color:var(--yel)}.login-hero p{margin:4px 0 0}
+.ch-in .who{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ch-in .who span{display:flex;flex-direction:column}.ch-in .who small{color:var(--mut)}
+body.app .card{border-radius:16px}
+body.app .setup label{margin-top:14px}
+/* the game screen on phones: tighter scoreboard and action buttons */
+@media(max-width:600px){body.app .sb{padding:8px 10px;gap:6px}body.app .tm h2{font-size:16px}body.app .pts{font-size:40px!important;line-height:1}
+  body.app .tm .res{font-size:10.5px}body.app .field{height:64px}body.app .sit b{font-size:20px}
+  body.app .prompt{padding:12px;border-radius:16px}body.app .prompt .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}body.app .prompt .row>*{width:100%;min-height:48px}
+  body.app .prompt .big{font-size:20px}}
+#topbar{display:block!important;flex-wrap:nowrap;gap:0}
+.tb-t{flex:none}
+.ch-in label{display:block;margin:4px 0 6px}.ch-in select{width:100%}
+body.app .setup>h3:first-child{display:none}
+body.app .setup .row{display:grid;grid-template-columns:1fr;gap:10px}body.app .setup .row>button{min-height:50px;border-radius:14px;font-size:18px}
+body.app .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 40px);text-align:center;border-radius:12px}
+body.app.notabs .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.rules summary{display:flex;justify-content:space-between;align-items:center;list-style:none}.rules summary::-webkit-details-marker{display:none}
+.rules summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .15s}
+.rules details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.fold>summary{display:flex;align-items:center;justify-content:space-between;list-style:none}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 8px 0 0}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.ck input{flex:none}
 </style>
 </head>
 <body>
@@ -235,7 +304,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='19 (Dec 23)';
+const APPV='20 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -670,6 +739,28 @@ function diceBlock(d,title){if(!d)return '';const wt=d.w.reduce((a,b)=>a+b,0),gt
 function diceSec(dice,names,nfl){if(!dice)return '';const h=[0,1].map(t=>diceBlock(dice[t],`${logo(nfl&&nfl[t])} ${esc(names[t])}`)).join('');
   return h?`<h3>Dice</h3><div class="dice-grid">${h}</div><p class="mut">Bars are how often each number came up; on the white die, the thin line is what a fair die would average over that many rolls.</p>`:''}
 function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
+/* ---------- rules: the official game, rewritten with our house rules ---------- */
+// online=true adds how the app plays it online (app rolls the dice, game plans, turns).
+function rulesV(online){const sec=(t,b)=>`<details class="rule"${t==='The basics'?' open':''}><summary>${t}</summary>${b}</details>`,ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const house=x=>`<span class="hr">House rule</span> ${x}`;
+  return `<section class="rules"><p class="mut">Football Dice, as we play it. Lines marked <span class="hr">House rule</span> are our changes to the printed rules.</p>
+  ${online?sec('Playing online',ul(['The app rolls every die for you: the white die, then one or two green dice, each rolled on its own. The rolled square lights up on the chart; nobody picks a square.','A turn is one possession. When yours ends you see what happened, can still call a timeout to erase that last roll, then hand the ball over. Your opponent gets a notification.','The defense isn’t there to make calls, so each player sets a <b>defensive game plan</b> for every game: when to blitz (and which kind), when to call a defensive audible (and which row), whether to make them reroll on holding, and whether to challenge their touchdowns. The app makes those calls before each snap and shows them to the offense.','Fumbles, the overtime coin toss and audible dice-offs are rolled for both sides automatically.'])):''}
+  ${sec('Setup',ul(['Each side rolls a die; high roll chooses to receive.','Pick 5 possessions each (about 20 minutes) or 10 (about 40).','The Stats Chart has three blank squares. Before kickoff, fill them with custom results for this game, like Pick 6 or HDG (half the distance to the goal). '+(online?'In online games the challenger (or league) picks them.':'They clear at every new game.'),'Playing in teams? Teammates take turns running whole possessions.']))}
+  ${sec('The basics',ul(['Four downs to gain 10 yards. Reach the marker for a new set of downs (the marker stops at the goal line). Fall short on 4th down and the other side takes over at that spot.','Each play: roll the white die plus one or two green dice. The white die is the row, the green total is the column. One green die reaches columns 1–6 (safer, smaller gains); two green dice reach 2–12 (bigger plays in 7–12).','Inside the 5, you may roll the white die alone and use column 1.','Touchdown: 6 points, then an extra point or a two-point try. After the try, or a made field goal, kick off.',
+    'Exact yardage: a gain that would go past the goal line is no gain (unless the square says TD). A loss past your own goal line is also no gain.',house('Safety: a loss that ends exactly on your own goal line is a safety. The defense scores 2 and you free-kick from your own 20 (roll 1 or 2 green dice on the kick row; a 12 is rerolled). A loss past the goal line is still no gain, and penalties can’t cause one.')]))}
+  ${sec('Kickoffs and returns',ul(['Kick off from the 50: roll 1 or 2 green dice and read the kickoff row. A 12 fell off the tee: reroll.','The receiver takes a fair catch (own 25) or returns it: roll white plus 1 or 2 green dice from where it lands. Into the end zone is a touchback at your own 25.','A TO on any return is an automatic turnover.']))}
+  ${sec('Field goals',ul(['Call it, then roll the white die. Good on: 2–6 from the opponent’s 34 or closer, 3–6 from the 35–43, 4–6 from the 44–46.',house('Long field goals from the 47 to the 60 are good on a 5 or 6.'),'A miss gives the other side the ball at the spot.']))}
+  ${sec('Extra points',ul(['Extra point: white die, 2–6 good.','Two-point try: white die, 2, 4 or 6 good.']))}
+  ${sec('Punts',ul(['Roll 1 or 2 green dice and read the punt row. Into the end zone is a touchback at the 20.','A 12 is blocked: the other side returns it or takes it at your line of scrimmage.','The receiver takes it where it lands or returns it like a kickoff.']))}
+  ${sec('Onside kicks',ul(['From the 50, make all three in order: white die 1–3, then one green die 5–6, then one green die 5–6 again.',house('Recover it and you keep the ball at the 50 with a <b>bonus possession</b> that doesn’t count against your total.'),'Miss and the other side takes over at the 50.',house('Out of possessions and still behind? You get one last onside kick for a bonus possession. Miss it and the game is over. A missed onside kick never gives the other side an extra possession.'),house('Leading when the other side has no possessions left? Kneel it out to end the game.')]))}
+  ${sec('Timeouts',ul(['3 per game. A rolled TO on a normal play can be erased with a timeout; with none left, it’s a turnover.','You can also spend a timeout after any bad roll to erase it and replay the down. Two timeouts in a row is a turnover.',house('That includes throwing a Pick 6: the thrower can call timeout before the extra point to erase it.')]))}
+  ${sec('Penalties',ul(['Offensive holding: lose 10 yards (or half the distance to your goal). The defense may make you reroll first, then choose the penalty or the new result.','False start: back 5 yards (or half the distance) and replay the down.']))}
+  ${sec('Blitzes',ul(['5 per game, called before the offense rolls. Either change the dice (the offense must use one green die, or near the goal line both green dice instead of the white die alone), or cross out one square for that play: if it comes up, it’s no gain.']))}
+  ${sec('Audibles',ul(['5 per game, shared between offense and defense, called before the roll.','Offense: pick your white-die row, then roll the green dice.','Defense: pick the offense’s row; they still choose one or two green dice.','Both call one? Dice-off: high roll uses theirs.']))}
+  ${sec('Our extras',ul([house('<b>Coach hint</b> (2 per game): shows your odds of a first down or touchdown, of losing the ball, and your average gain for each way to roll, plus the best row if you audible.'),house('<b>Trick plays</b> (3 per game): QB sneak (white die 2–6 gains a yard, 1 is stopped); Hail Mary (two green dice: 11–12 touchdown, 2–3 intercepted, anything else incomplete); fake punt, 4th down only (white die 5–6 moves the chains, otherwise a turnover at the spot).'),house('<b>Challenge flag</b> (1 per game): the defense can challenge the offense’s last roll, touchdowns included, before the extra point. White die 5–6 overturns it and the down is replayed; 1–4 the play stands and the challenger loses a timeout. You need a timeout to throw it.'),house('<b>Pick 6</b>: the defense scores and both sides use up a possession, so possessions keep alternating.'),house('<b>HDG</b>: half the distance to the goal, rounded up.')]))}
+  ${sec('Overtime',ul(['Tied after regulation: each side gets 1 timeout, 1 blitz and 1 audible, plus 1 coach hint, 1 trick play and 1 challenge flag. Roll a die each; high roll chooses.','Both sides get one possession, even if the first scores a touchdown. Still tied? Play another round.']))}
+  ${online?'':sec('Two-minute finish (optional)',ul(['Start the clock at the final possession. The offense must score a touchdown or try a field goal before it runs out; pause it for timeouts and penalties. If the possession ends early, the other side gets one last possession with the time left.']))}
+  <p class="mut">Based on the official rules of Football Dice by The Board Haus.</p></section>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
   return `<div class="note">This is the printed board. The three squares outlined in yellow are this game's custom squares: they clear at every new game. ${open?`${open} still blank (marked ?): set them here, or just play and the app asks the first time one is rolled.`:'All three are set for this game.'}</div>
@@ -746,7 +837,8 @@ function setup(){
   <p class="mut">App version ${APPV}</p></section>`}
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
-  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart']]:[['game','Setup'],['rec','Records'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
+  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']]:[['game','Setup'],['rec','Records'],['chart','Chart'],['rules','Rules']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
+  if(tab==='rules'){app.innerHTML=rulesV(false);wxPaint();return}
   if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
   if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
   if(!S){setup();wxPaint();return}
@@ -878,7 +970,7 @@ const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 /* ---------- the defensive game plan ---------- */
 const DEF_PLAN={blitz:{on:[],type:'dice'},aud:{on:[],row:'worst'},hold:'reroll',chal:'never'};
 const planOf=t=>Object.assign({},DEF_PLAN,(G.plans||{})[sideId(t)]||{});
-const CONDS=[['d1','1st down'],['d2','2nd down'],['d3','3rd down'],['d4','4th down'],['rz','Red zone (inside the 20)'],['gl','Goal to go']];
+const CONDS=[['d1','1st down'],['d2','2nd down'],['d3','3rd down'],['d4','4th down'],['rz','Red zone'],['gl','Goal to go']];
 const hit=on=>on.some(c=>c==='d'+S.down||(c==='rz'&&S.pos>=80)||(c==='gl'&&S.tgt>=100));
 function score(v){const s=sq(v);if(s.u)return 0;return (s.td?1000:0)+(s.fd?100:0)+s.y-(s.lose||0)*500}
 function worstRow(){let best=1,bv=1e9;for(let i=0;i<6;i++){const v=Math.max(...[ONE,TWO].map(cs=>{const o=odds([i],cs);return o.fd-o.lose}));if(v<bv){bv=v;best=i+1}}return best}
@@ -1092,11 +1184,11 @@ function newV(){const me=MY(),opts=players.filter(p=>p.id!==me);
 function planV(){const P=planOf(mySide()),cb=(n,on)=>CONDS.map(([v,l])=>`<label class="ck"><input type="checkbox" name="${n}" value="${v}"${on.includes(v)?' checked':''}> ${l}</label>`).join('');
   return `<section class="setup"><h3>Your defensive game plan</h3><p class="mut">When ${esc(S.names[1-mySide()])} have the ball, the app makes these calls for you, before each snap. Blitzes and audibles come out of your game totals.</p>
   <h3>Blitz when</h3><div class="cks">${cb('pb',P.blitz.on)}</div>
-  <label for="pbt">Blitz type</label><select id="pbt"><option value="dice"${P.blitz.type==='dice'?' selected':''}>Change the dice: one green die only (near the goal line: both green dice)</option><option value="cross"${P.blitz.type==='cross'?' selected':''}>Cross out their best square for that play</option></select>
+  <label for="pbt">Blitz type</label><select id="pbt"><option value="dice"${P.blitz.type==='dice'?' selected':''}>One green die only (both near the goal line)</option><option value="cross"${P.blitz.type==='cross'?' selected':''}>Cross out their best square</option></select>
   <h3>Defensive audible when</h3><div class="cks">${cb('pa',P.aud.on)}</div>
-  <label for="par">Make them use row</label><select id="par"><option value="worst"${P.aud.row==='worst'?' selected':''}>The worst row for them (worked out from the chart)</option>${[1,2,3,4,5,6].map(r=>`<option value="${r}"${String(P.aud.row)===String(r)?' selected':''}>Row ${r}</option>`).join('')}</select>
-  <label for="ph">Offensive holding</label><select id="ph"><option value="reroll"${P.hold==='reroll'?' selected':''}>Make them reroll, then take whichever is worse for them</option><option value="accept"${P.hold==='accept'?' selected':''}>Just enforce the penalty</option></select>
-  <label for="pc">Challenge flag</label><select id="pc"><option value="never"${P.chal==='never'?' selected':''}>Don't challenge</option><option value="td"${P.chal==='td'?' selected':''}>Challenge their first touchdown (5–6 overturns, 1–4 costs a timeout)</option></select>
+  <label for="par">Make them use row</label><select id="par"><option value="worst"${P.aud.row==='worst'?' selected':''}>The worst row for them</option>${[1,2,3,4,5,6].map(r=>`<option value="${r}"${String(P.aud.row)===String(r)?' selected':''}>Row ${r}</option>`).join('')}</select>
+  <label for="ph">Offensive holding</label><select id="ph"><option value="reroll"${P.hold==='reroll'?' selected':''}>Make them reroll, take the worse result</option><option value="accept"${P.hold==='accept'?' selected':''}>Just take the penalty</option></select>
+  <label for="pc">Challenge flag <span class="mut">(5–6 overturns, 1–4 costs a timeout)</span></label><select id="pc"><option value="never"${P.chal==='never'?' selected':''}>Don't challenge</option><option value="td"${P.chal==='td'?' selected':''}>Challenge their touchdown</option></select>
   <div class="row"><button class="pri" data-o="savePlan">Save game plan</button><button class="ghost" data-o="tab" data-v="game">Back</button></div></section>`}
 // Offense's view of the defensive call for this snap.
 function callNote(dc){if(!dc)return '';const d=1-S.off,b=[];
@@ -1320,6 +1412,147 @@ document.addEventListener('input',e=>{if(e.target.id==='lpon')upd()});
 function upd(){const s=document.getElementById('lpo'),d=document.getElementById('lpod');if(!s||!d)return;let f=s.value;if(f==='custom')f=String(Math.max(2,+document.getElementById('lpon').value||2));
   d.innerHTML=[2,4,6,8,10].map(n=>describe(f,n).replace(/^With \d+ players: /,`${n} players: `)).join('<br>')}
 // From a league game, "Games" goes back to the lobby; the league is one tap away there.
+
+/* ===================== App shell (iPhone-style) =====================
+   A top bar with a back arrow and title, a bottom tab bar (Games, Leagues, Friends, Rules, Me),
+   friends with online status, and cleaner list rows. Screens: tabs, plus pushed screens with a back arrow. */
+let newFrom='lobby',friendsRows=[],seen={},fedit=false,fq='',preOpp=null,gameFrom='lobby';
+const TABV=['lobby','leagues','friends','rules','me'];
+const IC={
+  dice:'<path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/><path d="M8 7h8M8 10.5h6"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 5l7 7-7 7"/>'};
+const svg=(k,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const av=id=>{const n=pn(id)||'?';let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return `<i class="av" style="--h:${Math.abs(h)%360}">${esc(n.trim()[0]||'?').toUpperCase()}</i>`};
+
+/* ---------- presence and friends ---------- */
+const ONLINE_MS=2.5*60e3;
+function lastSeen(id){const t=seen[id];if(!t)return {on:false,txt:'Not seen yet'};const ms=Date.now()-new Date(t).getTime();
+  if(ms<ONLINE_MS)return {on:true,txt:'Online'};const m=Math.round(ms/60e3),h=Math.round(ms/36e5),d=Math.round(ms/864e5);
+  return {on:false,txt:m<60?`Last seen ${m}m ago`:h<24?`Last seen ${h}h ago`:d===1?'Last seen yesterday':d<7?`Last seen ${d} days ago`:`Last seen ${new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}}
+async function touch(){if(!ses||document.hidden)return;try{await api('rpc/fd_touch',{method:'POST',body:'{}'})}catch(e){}}
+setInterval(touch,60e3);touch();document.addEventListener('visibilitychange',touch);
+async function loadFriends(){try{const [f,s]=await Promise.all([api('friends?select=*'),api('profiles?select=id,last_seen')]);friendsRows=f||[];seen=Object.fromEntries((s||[]).map(x=>[x.id,x.last_seen]))}catch(e){friendsRows=[]}}
+const myFriends=()=>friendsRows.filter(f=>f.status==='accepted').map(f=>f.a===MY()?f.b:f.a);
+const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
+const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
+async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
+  try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`)}catch(e){toast(e.message)}
+  await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`)}catch(e){toast(e.message)}await loadFriends();render()}
+async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'})}catch(e){toast(e.message)}await loadFriends();render()}
+
+/* ---------- list rows ---------- */
+const rowBtn=(attrs,id,title,sub,right,cls='')=>`<li><button class="lr ${cls}" ${attrs}>${id?av(id):''}<span>${title}${sub?`<small>${sub}</small>`:''}</span>${right||''}<i class="chev">${svg('chev',18)}</i></button></li>`;
+gameRow=function(g){const me=MY(),opp=g.p0===me?g.p1:g.p0,s=g.state,mi=g.p0===me?0:1,sc=s?`${s.score[mi]}–${s.score[1-mi]}`:'';
+  const lg=g.league_id&&leagues.find(l=>l.id===g.league_id),stage=(g.settings||{}).stage==='playoff'?'Playoffs':lg?'League':'';
+  const st=g.status==='over'?(s.score[mi]>s.score[1-mi]?['Won','w']:['Lost','l']):!s?['Kick off','y']:g.turn===me?['Your turn','y']:['Their turn',''];
+  const sub=[sc,lg?esc(lg.name)+(stage==='Playoffs'?' · playoffs':''):'',s&&g.status!=='over'?`Poss ${Math.min(s.poss[mi],s.N+s.ot)}/${s.N}`:''].filter(Boolean).join(' · ');
+  return rowBtn(`data-o="open" data-v="${g.id}"`,opp,`<span>${esc(pn(opp))}</span>`,sub,`<b class="pill ${st[1]}">${st[0]}</b>`)};
+
+/* ---------- tab screens ---------- */
+function gamesV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me||!g.state),theirs=act.filter(g=>g.turn!==me&&g.state),
+  inc=list.filter(g=>g.status==='pending'&&g.created_by!==me),out=list.filter(g=>g.status==='pending'&&g.created_by===me),done=list.filter(g=>g.status==='over'&&g.state);
+  let h=`<button class="cta" data-o="new">${svg('plus',20)} New challenge</button>`;
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  if(!notifOn)h+=`<div class="tip">${!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)?'To get turn notifications, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.':'Get a notification when it’s your turn.'} ${isStandalone()||!/iPhone|iPad/.test(navigator.userAgent)?'<button class="link" data-o="push">Turn on</button>':''}</div>`;
+  if(inc.length)h+=`<h3 class="sh">Challenges for you</h3>${inc.map(g=>`<div class="card ch-in"><div class="who">${av(g.created_by)}<span><b>${esc(pn(g.created_by))}</b><small>${g.settings.N||5} possessions · you're ${g.p1===me?'home':'away'}</small></span></div>
+    <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
+    <div class="two"><button class="bad" data-o="decline" data-v="${g.id}">Decline</button><button class="pri" data-o="accept" data-v="${g.id}">Accept</button></div></div>`).join('')}`;
+  h+=`<h3 class="sh">Your turn</h3>${mine.length?`<ul class="list">${mine.map(gameRow).join('')}</ul>`:'<p class="empty">Nothing waiting on you.</p>'}`;
+  if(theirs.length)h+=`<h3 class="sh">Waiting on them</h3><ul class="list">${theirs.map(gameRow).join('')}</ul>`;
+  if(out.length)h+=`<h3 class="sh">Challenges you sent</h3><ul class="list">${out.map(g=>{const o=g.p0===me?g.p1:g.p0;return `<li><div class="lr">${av(o)}<span>${esc(pn(o))}<small>Waiting for an answer</small></span><button class="ghost sm" data-o="cancelCh" data-v="${g.id}">Cancel</button></div></li>`}).join('')}</ul>`;
+  if(done.length)h+=`<details class="fold"><summary>Finished games (${done.length})</summary><ul class="list">${done.slice(0,40).map(gameRow).join('')}</ul></details>`;
+  return h}
+function leaguesV(){const me=MY();
+  return `<div class="two"><button class="cta" data-l="new">${svg('plus',20)} Create</button><button class="cta alt" data-l="join">Join with code</button></div>
+  ${leagues.length?`<ul class="list">${leagues.map(l=>rowBtn(`data-l="open" data-v="${l.id}"`,null,`<span class="lgname">${svg('trophy',20)} ${esc(l.name)}</span>`,{open:'Signing up',season:'Regular season',playoffs:'Playoffs',done:'Finished'}[l.status]+(l.owner===me?' · you run it':''),'')).join('')}</ul>`:'<p class="empty">You’re not in a league yet. Create one and share its code, or join a friend’s.</p>'}`}
+// Search results only (typing redraws just this part, so the keyboard stays up).
+function friendResults(){const me=MY(),known=new Set([...myFriends(),...incoming().map(f=>f.a),...outgoing().map(f=>f.b),me]),q=fq.trim().toLowerCase();if(!q)return '';
+  const found=players.filter(p=>!known.has(p.id)&&(p.username.includes(q)||p.display.toLowerCase().includes(q))).slice(0,20);
+  return found.length?`<ul class="list">${found.map(p=>`<li><div class="lr">${av(p.id)}<span>${esc(p.display)}<small>@${esc(p.username)}</small></span><button class="pri sm" data-n="add" data-v="${p.id}">Add</button></div></li>`).join('')}</ul>`:'<p class="empty">No one by that name. They need to create an account first.</p>'}
+function friendsV(){const me=MY(),fr=myFriends().sort((a,b)=>(lastSeen(b).on-lastSeen(a).on)||String(seen[b]||'').localeCompare(String(seen[a]||''))),inc=incoming(),out=outgoing(),known=new Set([...fr,...inc.map(f=>f.a),...out.map(f=>f.b),me]);
+  let h=`<div class="search">${svg('people',18)}<input id="fq" type="search" placeholder="Add a friend by username" autocapitalize="none" autocorrect="off" autocomplete="off" value="${esc(fq)}"></div><div id="fres">${friendResults()}</div>`;
+  if(inc.length)h+=`<h3 class="sh">Friend requests</h3><ul class="list">${inc.map(f=>`<li><div class="lr">${av(f.a)}<span>${esc(pn(f.a))}<small>wants to be friends</small></span><button class="ghost sm" data-n="rm" data-v="${f.a}">Decline</button><button class="pri sm" data-n="acc" data-v="${f.a}">Accept</button></div></li>`).join('')}</ul>`;
+  h+=`<h3 class="sh">Friends${fr.length?` · ${fr.filter(id=>lastSeen(id).on).length} online`:''}${fr.length?`<button class="link" data-n="edit">${fedit?'Done':'Edit'}</button>`:''}</h3>`;
+  h+=fr.length?`<ul class="list">${fr.map(id=>{const s=lastSeen(id);return `<li><div class="lr">${av(id)}<span>${esc(pn(id))}<small class="${s.on?'on':''}"><i class="dot${s.on?' on':''}"></i>${s.txt}</small></span>${fedit?`<button class="bad sm" data-n="rm" data-v="${id}">Remove</button>`:`<button class="pri sm" data-n="ch" data-v="${id}">Challenge</button>`}</div></li>`}).join('')}</ul>`:'<p class="empty">No friends yet. Search for someone’s username above.</p>';
+  if(out.length)h+=`<h3 class="sh">Requests you sent</h3><ul class="list">${out.map(f=>`<li><div class="lr">${av(f.b)}<span>${esc(pn(f.b))}<small>Pending</small></span><button class="ghost sm" data-n="rm" data-v="${f.b}">Cancel</button></div></li>`).join('')}</ul>`;
+  return h}
+function meV(){const me=MY(),p=players.find(x=>x.id===me)||{},done=list.filter(g=>g.status==='over'&&g.state);
+  const fin=done.map(g=>{const t=g.p0===me?0:1;return {w:g.state.score[t]>g.state.score[1-t],opp:g.p0===me?g.p1:g.p0,pf:g.state.score[t],pa:g.state.score[1-t]}});
+  const W=fin.filter(x=>x.w).length,h2h={};fin.forEach(x=>{const r=h2h[x.opp]||(h2h[x.opp]={w:0,l:0});x.w?r.w++:r.l++});
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  return `<div class="card prof">${av(me)}<span><b>${esc(p.display||'')}</b><small>@${esc(p.username||'')}</small></span></div>
+  <div class="stats3"><div><b>${W}–${fin.length-W}</b><span>Record</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pf,0),fin.length)}</b><span>Points / game</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pa,0),fin.length)}</b><span>Allowed / game</span></div></div>
+  ${Object.keys(h2h).length?`<h3 class="sh">Head to head</h3><ul class="list">${Object.entries(h2h).map(([id,r])=>`<li><div class="lr">${av(id)}<span>${esc(pn(id))}</span><b class="pill">${r.w}–${r.l}</b></div></li>`).join('')}</ul>`:''}
+  <h3 class="sh">Settings</h3><ul class="list">
+  <li><button class="lr" data-o="push">${svg('bell',20)}<span>Turn notifications<small>${notifOn?'On for this device':'Off: tap to turn on'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr" data-o="local">${svg('dice',20)}<span>Switch to Local<small>One device, real dice</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr danger" data-o="signout">${svg('person',20)}<span>Sign out</span></button></li></ul>
+  <p class="mut center">Football Dice · version ${APPV}</p>`}
+
+/* ---------- the frame ---------- */
+function topbar(title,back,right){return `<div class="tb-in">${back?`<button class="tb-back" data-n="back" aria-label="Back">${svg('back',22)}<span>${esc(back)}</span></button>`:'<span class="tb-side"></span>'}<h1 class="tb-t">${title}</h1>${right||'<span class="tb-side"></span>'}</div>`}
+function tabbar(){const me=MY(),yt=list.filter(g=>g.status==='active'&&(g.turn===me||!g.state)).length+list.filter(g=>g.status==='pending'&&g.created_by!==me).length,fr=incoming().length;
+  const cur=TABV.includes(view)?view:view==='league'||view==='lnew'||view==='ljoin'?'leagues':view==='game'&&gameFrom==='league'?'leagues':'lobby';
+  return [['lobby','Games','dice',yt],['leagues','Leagues','trophy',0],['friends','Friends','people',fr],['rules','Rules','book',0],['me','Me','person',0]].map(([k,l,i,n])=>`<button data-n="tab" data-v="${k}" aria-current="${cur===k}">${svg(i,24)}${n?`<em>${n}</em>`:''}<span>${l}</span></button>`).join('')}
+const TB=document.createElement('header');TB.id='topbar';const TBAR=document.createElement('nav');TBAR.id='tabbar';document.body.append(TB,TBAR);
+document.body.classList.add('app');
+render=function(){
+  document.querySelector('.wrap').classList.remove('wide');const refresh=`<button class="tb-act" data-o="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;
+  if(!ses){TB.innerHTML='';TBAR.innerHTML='';document.body.classList.add('notabs','nobar');app.innerHTML=`<div class="login-hero"><img src="icon-192.png" alt=""><h2>Football Dice</h2><p class="mut">Online</p></div>`+loginV();return}
+  document.body.classList.remove('nobar');let tabs=true,h='',title='',back='',right='';
+  if(view==='game'&&G&&S){tab='game';tabs=false;const me=G.p0===MY()?0:G.p1===MY()?1:-1;
+    title=me<0?`${esc(S.names[0])} v ${esc(S.names[1])}`:`vs ${esc(S.names[1-me])}`;back=gameFrom==='league'?'League':'Games';right=refresh;
+    h=`<div class="seg">${[['game','Game'],['box','Box score'],['log','Plays']].map(([k,l])=>`<button data-o="tab:${k}" aria-current="${(gtab==='aud'||gtab==='trick'?'game':gtab)===k}">${l}</button>`).join('')}</div>`+gameV();
+    app.innerHTML=h;const mark=(rc,c)=>{if(!rc)return;const b=app.querySelector(`.chart [data-r="${rc[0]}"][data-c="${rc[1]}"]`);if(b)b.classList.add(c)};
+    if(S.lastRoll)mark([S.lastRoll.r,S.lastRoll.c],'last');if(S.dcall&&S.dcall.cross&&S.phase==='play')mark(S.dcall.cross,'xx')}
+  else{tab='online';
+    if(view==='plan'&&G){title='Game plan';back='Game';tabs=false;h=planV()}
+    else if(view==='new'){title='New challenge';back=newFrom==='friends'?'Friends':'Games';tabs=false;h=newV()}
+    else if(view==='league'&&L){title=esc(L.name);back='Leagues';right=`<button class="tb-act" data-l="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;h=leagueV()}
+    else if(view==='lnew'){title='New league';back='Leagues';tabs=false;h=lnewV()}
+    else if(view==='ljoin'){title='Join a league';back='Leagues';tabs=false;h=ljoinV()}
+    else if(view==='leagues'){title='Leagues';h=leaguesV()}
+    else if(view==='friends'){title='Friends';h=friendsV()}
+    else if(view==='rules'){title='Rules';h=rulesV(true)}
+    else if(view==='me'){title='Me';h=meV()}
+    else{view='lobby';title='Games';right=refresh;h=gamesV()}
+    app.innerHTML=h}
+  TB.innerHTML=topbar(title,back,right);TBAR.innerHTML=tabs?tabbar():'';document.body.classList.toggle('notabs',!tabs);
+  // the forms' own Back buttons duplicate the top bar's
+  app.querySelectorAll('.setup [data-o=lobby].ghost,.setup [data-o="tab"][data-v=game].ghost').forEach(b=>{if(/^Back$/.test(b.textContent.trim()))b.remove()});
+  wxPaint()};
+
+/* ---------- navigation ---------- */
+const _openGame=openGame;
+openGame=async function(id){if(view==='league')gameFrom='league';else if(view!=='game'&&view!=='plan')gameFrom='lobby';return _openGame(id)};
+const _loadLobby=loadLobby;
+loadLobby=async function(){const keep=TABV.includes(view)&&view!=='lobby'?view:null;await Promise.all([loadFriends(),_loadLobby()]);if(keep){view=keep;render()}};
+async function goTab(k){clearInterval(poll);G=null;S=null;view=k;window.scrollTo(0,0);render();
+  if(k==='lobby'||k==='leagues'||k==='me')await loadLobby();if(k==='friends'){await loadFriends();try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}render()}}
+function goBack(){window.scrollTo(0,0);
+  if(view==='plan'){view='game';return render()}
+  if(view==='game'){clearInterval(poll);if(gameFrom==='league'&&G&&G.league_id)return openLeague(G.league_id);return goTab('lobby')}
+  if(view==='league'||view==='lnew'||view==='ljoin')return goTab('leagues');
+  if(view==='new'){const f=newFrom;newFrom='lobby';return goTab(f)}
+  return goTab('lobby')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled)return;const a=b.dataset.n,v=b.dataset.v;
+  if(a==='tab')return goTab(v);if(a==='back')return goBack();
+  if(a==='add')return addFriend(v);if(a==='acc')return acceptFriend(v);if(a==='rm')return removeFriend(v);if(a==='edit'){fedit=!fedit;return render()}
+  if(a==='ch'){preOpp=v;newFrom='friends';O.new()}},true);
+document.addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;const r=document.getElementById('fres');if(r)r.innerHTML=friendResults()}});
+// The challenge screen lists friends first and can be opened for a chosen friend.
+const _newV=newV;
+newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.id!==me),f=opts.filter(p=>fr.has(p.id)),o=opts.filter(p=>!fr.has(p.id)),pick=preOpp;preOpp=null;
+  const op=p=>`<option value="${p.id}"${p.id===pick?' selected':''}>${esc(p.display)}</option>`;
+  const sel=opts.length?`<label for="cop">Opponent</label><select id="cop">${f.length?`<optgroup label="Friends">${f.map(op).join('')}</optgroup><optgroup label="Everyone else">${o.map(op).join('')}</optgroup>`:opts.map(op).join('')}</select>`:'';
+  return _newV().replace(/<label for="cop">Opponent<\/label><select id="cop">[\s\S]*?<\/select>/,sel)};
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

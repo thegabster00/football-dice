@@ -49,7 +49,7 @@ const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 /* ---------- the defensive game plan ---------- */
 const DEF_PLAN={blitz:{on:[],type:'dice'},aud:{on:[],row:'worst'},hold:'reroll',chal:'never'};
 const planOf=t=>Object.assign({},DEF_PLAN,(G.plans||{})[sideId(t)]||{});
-const CONDS=[['d1','1st down'],['d2','2nd down'],['d3','3rd down'],['d4','4th down'],['rz','Red zone (inside the 20)'],['gl','Goal to go']];
+const CONDS=[['d1','1st down'],['d2','2nd down'],['d3','3rd down'],['d4','4th down'],['rz','Red zone'],['gl','Goal to go']];
 const hit=on=>on.some(c=>c==='d'+S.down||(c==='rz'&&S.pos>=80)||(c==='gl'&&S.tgt>=100));
 function score(v){const s=sq(v);if(s.u)return 0;return (s.td?1000:0)+(s.fd?100:0)+s.y-(s.lose||0)*500}
 function worstRow(){let best=1,bv=1e9;for(let i=0;i<6;i++){const v=Math.max(...[ONE,TWO].map(cs=>{const o=odds([i],cs);return o.fd-o.lose}));if(v<bv){bv=v;best=i+1}}return best}
@@ -263,11 +263,11 @@ function newV(){const me=MY(),opts=players.filter(p=>p.id!==me);
 function planV(){const P=planOf(mySide()),cb=(n,on)=>CONDS.map(([v,l])=>`<label class="ck"><input type="checkbox" name="${n}" value="${v}"${on.includes(v)?' checked':''}> ${l}</label>`).join('');
   return `<section class="setup"><h3>Your defensive game plan</h3><p class="mut">When ${esc(S.names[1-mySide()])} have the ball, the app makes these calls for you, before each snap. Blitzes and audibles come out of your game totals.</p>
   <h3>Blitz when</h3><div class="cks">${cb('pb',P.blitz.on)}</div>
-  <label for="pbt">Blitz type</label><select id="pbt"><option value="dice"${P.blitz.type==='dice'?' selected':''}>Change the dice: one green die only (near the goal line: both green dice)</option><option value="cross"${P.blitz.type==='cross'?' selected':''}>Cross out their best square for that play</option></select>
+  <label for="pbt">Blitz type</label><select id="pbt"><option value="dice"${P.blitz.type==='dice'?' selected':''}>One green die only (both near the goal line)</option><option value="cross"${P.blitz.type==='cross'?' selected':''}>Cross out their best square</option></select>
   <h3>Defensive audible when</h3><div class="cks">${cb('pa',P.aud.on)}</div>
-  <label for="par">Make them use row</label><select id="par"><option value="worst"${P.aud.row==='worst'?' selected':''}>The worst row for them (worked out from the chart)</option>${[1,2,3,4,5,6].map(r=>`<option value="${r}"${String(P.aud.row)===String(r)?' selected':''}>Row ${r}</option>`).join('')}</select>
-  <label for="ph">Offensive holding</label><select id="ph"><option value="reroll"${P.hold==='reroll'?' selected':''}>Make them reroll, then take whichever is worse for them</option><option value="accept"${P.hold==='accept'?' selected':''}>Just enforce the penalty</option></select>
-  <label for="pc">Challenge flag</label><select id="pc"><option value="never"${P.chal==='never'?' selected':''}>Don't challenge</option><option value="td"${P.chal==='td'?' selected':''}>Challenge their first touchdown (5–6 overturns, 1–4 costs a timeout)</option></select>
+  <label for="par">Make them use row</label><select id="par"><option value="worst"${P.aud.row==='worst'?' selected':''}>The worst row for them</option>${[1,2,3,4,5,6].map(r=>`<option value="${r}"${String(P.aud.row)===String(r)?' selected':''}>Row ${r}</option>`).join('')}</select>
+  <label for="ph">Offensive holding</label><select id="ph"><option value="reroll"${P.hold==='reroll'?' selected':''}>Make them reroll, take the worse result</option><option value="accept"${P.hold==='accept'?' selected':''}>Just take the penalty</option></select>
+  <label for="pc">Challenge flag <span class="mut">(5–6 overturns, 1–4 costs a timeout)</span></label><select id="pc"><option value="never"${P.chal==='never'?' selected':''}>Don't challenge</option><option value="td"${P.chal==='td'?' selected':''}>Challenge their touchdown</option></select>
   <div class="row"><button class="pri" data-o="savePlan">Save game plan</button><button class="ghost" data-o="tab" data-v="game">Back</button></div></section>`}
 // Offense's view of the defensive call for this snap.
 function callNote(dc){if(!dc)return '';const d=1-S.off,b=[];

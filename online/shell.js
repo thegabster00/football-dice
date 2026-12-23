@@ -1,0 +1,140 @@
+/* ===================== App shell (iPhone-style) =====================
+   A top bar with a back arrow and title, a bottom tab bar (Games, Leagues, Friends, Rules, Me),
+   friends with online status, and cleaner list rows. Screens: tabs, plus pushed screens with a back arrow. */
+let newFrom='lobby',friendsRows=[],seen={},fedit=false,fq='',preOpp=null,gameFrom='lobby';
+const TABV=['lobby','leagues','friends','rules','me'];
+const IC={
+  dice:'<path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/><path d="M8 7h8M8 10.5h6"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 5l7 7-7 7"/>'};
+const svg=(k,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const av=id=>{const n=pn(id)||'?';let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return `<i class="av" style="--h:${Math.abs(h)%360}">${esc(n.trim()[0]||'?').toUpperCase()}</i>`};
+
+/* ---------- presence and friends ---------- */
+const ONLINE_MS=2.5*60e3;
+function lastSeen(id){const t=seen[id];if(!t)return {on:false,txt:'Not seen yet'};const ms=Date.now()-new Date(t).getTime();
+  if(ms<ONLINE_MS)return {on:true,txt:'Online'};const m=Math.round(ms/60e3),h=Math.round(ms/36e5),d=Math.round(ms/864e5);
+  return {on:false,txt:m<60?`Last seen ${m}m ago`:h<24?`Last seen ${h}h ago`:d===1?'Last seen yesterday':d<7?`Last seen ${d} days ago`:`Last seen ${new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}}
+async function touch(){if(!ses||document.hidden)return;try{await api('rpc/fd_touch',{method:'POST',body:'{}'})}catch(e){}}
+setInterval(touch,60e3);touch();document.addEventListener('visibilitychange',touch);
+async function loadFriends(){try{const [f,s]=await Promise.all([api('friends?select=*'),api('profiles?select=id,last_seen')]);friendsRows=f||[];seen=Object.fromEntries((s||[]).map(x=>[x.id,x.last_seen]))}catch(e){friendsRows=[]}}
+const myFriends=()=>friendsRows.filter(f=>f.status==='accepted').map(f=>f.a===MY()?f.b:f.a);
+const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
+const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
+async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
+  try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`)}catch(e){toast(e.message)}
+  await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`)}catch(e){toast(e.message)}await loadFriends();render()}
+async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'})}catch(e){toast(e.message)}await loadFriends();render()}
+
+/* ---------- list rows ---------- */
+const rowBtn=(attrs,id,title,sub,right,cls='')=>`<li><button class="lr ${cls}" ${attrs}>${id?av(id):''}<span>${title}${sub?`<small>${sub}</small>`:''}</span>${right||''}<i class="chev">${svg('chev',18)}</i></button></li>`;
+gameRow=function(g){const me=MY(),opp=g.p0===me?g.p1:g.p0,s=g.state,mi=g.p0===me?0:1,sc=s?`${s.score[mi]}–${s.score[1-mi]}`:'';
+  const lg=g.league_id&&leagues.find(l=>l.id===g.league_id),stage=(g.settings||{}).stage==='playoff'?'Playoffs':lg?'League':'';
+  const st=g.status==='over'?(s.score[mi]>s.score[1-mi]?['Won','w']:['Lost','l']):!s?['Kick off','y']:g.turn===me?['Your turn','y']:['Their turn',''];
+  const sub=[sc,lg?esc(lg.name)+(stage==='Playoffs'?' · playoffs':''):'',s&&g.status!=='over'?`Poss ${Math.min(s.poss[mi],s.N+s.ot)}/${s.N}`:''].filter(Boolean).join(' · ');
+  return rowBtn(`data-o="open" data-v="${g.id}"`,opp,`<span>${esc(pn(opp))}</span>`,sub,`<b class="pill ${st[1]}">${st[0]}</b>`)};
+
+/* ---------- tab screens ---------- */
+function gamesV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me||!g.state),theirs=act.filter(g=>g.turn!==me&&g.state),
+  inc=list.filter(g=>g.status==='pending'&&g.created_by!==me),out=list.filter(g=>g.status==='pending'&&g.created_by===me),done=list.filter(g=>g.status==='over'&&g.state);
+  let h=`<button class="cta" data-o="new">${svg('plus',20)} New challenge</button>`;
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  if(!notifOn)h+=`<div class="tip">${!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)?'To get turn notifications, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.':'Get a notification when it’s your turn.'} ${isStandalone()||!/iPhone|iPad/.test(navigator.userAgent)?'<button class="link" data-o="push">Turn on</button>':''}</div>`;
+  if(inc.length)h+=`<h3 class="sh">Challenges for you</h3>${inc.map(g=>`<div class="card ch-in"><div class="who">${av(g.created_by)}<span><b>${esc(pn(g.created_by))}</b><small>${g.settings.N||5} possessions · you're ${g.p1===me?'home':'away'}</small></span></div>
+    <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
+    <div class="two"><button class="bad" data-o="decline" data-v="${g.id}">Decline</button><button class="pri" data-o="accept" data-v="${g.id}">Accept</button></div></div>`).join('')}`;
+  h+=`<h3 class="sh">Your turn</h3>${mine.length?`<ul class="list">${mine.map(gameRow).join('')}</ul>`:'<p class="empty">Nothing waiting on you.</p>'}`;
+  if(theirs.length)h+=`<h3 class="sh">Waiting on them</h3><ul class="list">${theirs.map(gameRow).join('')}</ul>`;
+  if(out.length)h+=`<h3 class="sh">Challenges you sent</h3><ul class="list">${out.map(g=>{const o=g.p0===me?g.p1:g.p0;return `<li><div class="lr">${av(o)}<span>${esc(pn(o))}<small>Waiting for an answer</small></span><button class="ghost sm" data-o="cancelCh" data-v="${g.id}">Cancel</button></div></li>`}).join('')}</ul>`;
+  if(done.length)h+=`<details class="fold"><summary>Finished games (${done.length})</summary><ul class="list">${done.slice(0,40).map(gameRow).join('')}</ul></details>`;
+  return h}
+function leaguesV(){const me=MY();
+  return `<div class="two"><button class="cta" data-l="new">${svg('plus',20)} Create</button><button class="cta alt" data-l="join">Join with code</button></div>
+  ${leagues.length?`<ul class="list">${leagues.map(l=>rowBtn(`data-l="open" data-v="${l.id}"`,null,`<span class="lgname">${svg('trophy',20)} ${esc(l.name)}</span>`,{open:'Signing up',season:'Regular season',playoffs:'Playoffs',done:'Finished'}[l.status]+(l.owner===me?' · you run it':''),'')).join('')}</ul>`:'<p class="empty">You’re not in a league yet. Create one and share its code, or join a friend’s.</p>'}`}
+// Search results only (typing redraws just this part, so the keyboard stays up).
+function friendResults(){const me=MY(),known=new Set([...myFriends(),...incoming().map(f=>f.a),...outgoing().map(f=>f.b),me]),q=fq.trim().toLowerCase();if(!q)return '';
+  const found=players.filter(p=>!known.has(p.id)&&(p.username.includes(q)||p.display.toLowerCase().includes(q))).slice(0,20);
+  return found.length?`<ul class="list">${found.map(p=>`<li><div class="lr">${av(p.id)}<span>${esc(p.display)}<small>@${esc(p.username)}</small></span><button class="pri sm" data-n="add" data-v="${p.id}">Add</button></div></li>`).join('')}</ul>`:'<p class="empty">No one by that name. They need to create an account first.</p>'}
+function friendsV(){const me=MY(),fr=myFriends().sort((a,b)=>(lastSeen(b).on-lastSeen(a).on)||String(seen[b]||'').localeCompare(String(seen[a]||''))),inc=incoming(),out=outgoing(),known=new Set([...fr,...inc.map(f=>f.a),...out.map(f=>f.b),me]);
+  let h=`<div class="search">${svg('people',18)}<input id="fq" type="search" placeholder="Add a friend by username" autocapitalize="none" autocorrect="off" autocomplete="off" value="${esc(fq)}"></div><div id="fres">${friendResults()}</div>`;
+  if(inc.length)h+=`<h3 class="sh">Friend requests</h3><ul class="list">${inc.map(f=>`<li><div class="lr">${av(f.a)}<span>${esc(pn(f.a))}<small>wants to be friends</small></span><button class="ghost sm" data-n="rm" data-v="${f.a}">Decline</button><button class="pri sm" data-n="acc" data-v="${f.a}">Accept</button></div></li>`).join('')}</ul>`;
+  h+=`<h3 class="sh">Friends${fr.length?` · ${fr.filter(id=>lastSeen(id).on).length} online`:''}${fr.length?`<button class="link" data-n="edit">${fedit?'Done':'Edit'}</button>`:''}</h3>`;
+  h+=fr.length?`<ul class="list">${fr.map(id=>{const s=lastSeen(id);return `<li><div class="lr">${av(id)}<span>${esc(pn(id))}<small class="${s.on?'on':''}"><i class="dot${s.on?' on':''}"></i>${s.txt}</small></span>${fedit?`<button class="bad sm" data-n="rm" data-v="${id}">Remove</button>`:`<button class="pri sm" data-n="ch" data-v="${id}">Challenge</button>`}</div></li>`}).join('')}</ul>`:'<p class="empty">No friends yet. Search for someone’s username above.</p>';
+  if(out.length)h+=`<h3 class="sh">Requests you sent</h3><ul class="list">${out.map(f=>`<li><div class="lr">${av(f.b)}<span>${esc(pn(f.b))}<small>Pending</small></span><button class="ghost sm" data-n="rm" data-v="${f.b}">Cancel</button></div></li>`).join('')}</ul>`;
+  return h}
+function meV(){const me=MY(),p=players.find(x=>x.id===me)||{},done=list.filter(g=>g.status==='over'&&g.state);
+  const fin=done.map(g=>{const t=g.p0===me?0:1;return {w:g.state.score[t]>g.state.score[1-t],opp:g.p0===me?g.p1:g.p0,pf:g.state.score[t],pa:g.state.score[1-t]}});
+  const W=fin.filter(x=>x.w).length,h2h={};fin.forEach(x=>{const r=h2h[x.opp]||(h2h[x.opp]={w:0,l:0});x.w?r.w++:r.l++});
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  return `<div class="card prof">${av(me)}<span><b>${esc(p.display||'')}</b><small>@${esc(p.username||'')}</small></span></div>
+  <div class="stats3"><div><b>${W}–${fin.length-W}</b><span>Record</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pf,0),fin.length)}</b><span>Points / game</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pa,0),fin.length)}</b><span>Allowed / game</span></div></div>
+  ${Object.keys(h2h).length?`<h3 class="sh">Head to head</h3><ul class="list">${Object.entries(h2h).map(([id,r])=>`<li><div class="lr">${av(id)}<span>${esc(pn(id))}</span><b class="pill">${r.w}–${r.l}</b></div></li>`).join('')}</ul>`:''}
+  <h3 class="sh">Settings</h3><ul class="list">
+  <li><button class="lr" data-o="push">${svg('bell',20)}<span>Turn notifications<small>${notifOn?'On for this device':'Off: tap to turn on'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr" data-o="local">${svg('dice',20)}<span>Switch to Local<small>One device, real dice</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr danger" data-o="signout">${svg('person',20)}<span>Sign out</span></button></li></ul>
+  <p class="mut center">Football Dice · version ${APPV}</p>`}
+
+/* ---------- the frame ---------- */
+function topbar(title,back,right){return `<div class="tb-in">${back?`<button class="tb-back" data-n="back" aria-label="Back">${svg('back',22)}<span>${esc(back)}</span></button>`:'<span class="tb-side"></span>'}<h1 class="tb-t">${title}</h1>${right||'<span class="tb-side"></span>'}</div>`}
+function tabbar(){const me=MY(),yt=list.filter(g=>g.status==='active'&&(g.turn===me||!g.state)).length+list.filter(g=>g.status==='pending'&&g.created_by!==me).length,fr=incoming().length;
+  const cur=TABV.includes(view)?view:view==='league'||view==='lnew'||view==='ljoin'?'leagues':view==='game'&&gameFrom==='league'?'leagues':'lobby';
+  return [['lobby','Games','dice',yt],['leagues','Leagues','trophy',0],['friends','Friends','people',fr],['rules','Rules','book',0],['me','Me','person',0]].map(([k,l,i,n])=>`<button data-n="tab" data-v="${k}" aria-current="${cur===k}">${svg(i,24)}${n?`<em>${n}</em>`:''}<span>${l}</span></button>`).join('')}
+const TB=document.createElement('header');TB.id='topbar';const TBAR=document.createElement('nav');TBAR.id='tabbar';document.body.append(TB,TBAR);
+document.body.classList.add('app');
+render=function(){
+  document.querySelector('.wrap').classList.remove('wide');const refresh=`<button class="tb-act" data-o="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;
+  if(!ses){TB.innerHTML='';TBAR.innerHTML='';document.body.classList.add('notabs','nobar');app.innerHTML=`<div class="login-hero"><img src="icon-192.png" alt=""><h2>Football Dice</h2><p class="mut">Online</p></div>`+loginV();return}
+  document.body.classList.remove('nobar');let tabs=true,h='',title='',back='',right='';
+  if(view==='game'&&G&&S){tab='game';tabs=false;const me=G.p0===MY()?0:G.p1===MY()?1:-1;
+    title=me<0?`${esc(S.names[0])} v ${esc(S.names[1])}`:`vs ${esc(S.names[1-me])}`;back=gameFrom==='league'?'League':'Games';right=refresh;
+    h=`<div class="seg">${[['game','Game'],['box','Box score'],['log','Plays']].map(([k,l])=>`<button data-o="tab:${k}" aria-current="${(gtab==='aud'||gtab==='trick'?'game':gtab)===k}">${l}</button>`).join('')}</div>`+gameV();
+    app.innerHTML=h;const mark=(rc,c)=>{if(!rc)return;const b=app.querySelector(`.chart [data-r="${rc[0]}"][data-c="${rc[1]}"]`);if(b)b.classList.add(c)};
+    if(S.lastRoll)mark([S.lastRoll.r,S.lastRoll.c],'last');if(S.dcall&&S.dcall.cross&&S.phase==='play')mark(S.dcall.cross,'xx')}
+  else{tab='online';
+    if(view==='plan'&&G){title='Game plan';back='Game';tabs=false;h=planV()}
+    else if(view==='new'){title='New challenge';back=newFrom==='friends'?'Friends':'Games';tabs=false;h=newV()}
+    else if(view==='league'&&L){title=esc(L.name);back='Leagues';right=`<button class="tb-act" data-l="refresh" aria-label="Refresh">${svg('refresh',20)}</button>`;h=leagueV()}
+    else if(view==='lnew'){title='New league';back='Leagues';tabs=false;h=lnewV()}
+    else if(view==='ljoin'){title='Join a league';back='Leagues';tabs=false;h=ljoinV()}
+    else if(view==='leagues'){title='Leagues';h=leaguesV()}
+    else if(view==='friends'){title='Friends';h=friendsV()}
+    else if(view==='rules'){title='Rules';h=rulesV(true)}
+    else if(view==='me'){title='Me';h=meV()}
+    else{view='lobby';title='Games';right=refresh;h=gamesV()}
+    app.innerHTML=h}
+  TB.innerHTML=topbar(title,back,right);TBAR.innerHTML=tabs?tabbar():'';document.body.classList.toggle('notabs',!tabs);
+  // the forms' own Back buttons duplicate the top bar's
+  app.querySelectorAll('.setup [data-o=lobby].ghost,.setup [data-o="tab"][data-v=game].ghost').forEach(b=>{if(/^Back$/.test(b.textContent.trim()))b.remove()});
+  wxPaint()};
+
+/* ---------- navigation ---------- */
+const _openGame=openGame;
+openGame=async function(id){if(view==='league')gameFrom='league';else if(view!=='game'&&view!=='plan')gameFrom='lobby';return _openGame(id)};
+const _loadLobby=loadLobby;
+loadLobby=async function(){const keep=TABV.includes(view)&&view!=='lobby'?view:null;await Promise.all([loadFriends(),_loadLobby()]);if(keep){view=keep;render()}};
+async function goTab(k){clearInterval(poll);G=null;S=null;view=k;window.scrollTo(0,0);render();
+  if(k==='lobby'||k==='leagues'||k==='me')await loadLobby();if(k==='friends'){await loadFriends();try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}render()}}
+function goBack(){window.scrollTo(0,0);
+  if(view==='plan'){view='game';return render()}
+  if(view==='game'){clearInterval(poll);if(gameFrom==='league'&&G&&G.league_id)return openLeague(G.league_id);return goTab('lobby')}
+  if(view==='league'||view==='lnew'||view==='ljoin')return goTab('leagues');
+  if(view==='new'){const f=newFrom;newFrom='lobby';return goTab(f)}
+  return goTab('lobby')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled)return;const a=b.dataset.n,v=b.dataset.v;
+  if(a==='tab')return goTab(v);if(a==='back')return goBack();
+  if(a==='add')return addFriend(v);if(a==='acc')return acceptFriend(v);if(a==='rm')return removeFriend(v);if(a==='edit'){fedit=!fedit;return render()}
+  if(a==='ch'){preOpp=v;newFrom='friends';O.new()}},true);
+document.addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;const r=document.getElementById('fres');if(r)r.innerHTML=friendResults()}});
+// The challenge screen lists friends first and can be opened for a chosen friend.
+const _newV=newV;
+newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.id!==me),f=opts.filter(p=>fr.has(p.id)),o=opts.filter(p=>!fr.has(p.id)),pick=preOpp;preOpp=null;
+  const op=p=>`<option value="${p.id}"${p.id===pick?' selected':''}>${esc(p.display)}</option>`;
+  const sel=opts.length?`<label for="cop">Opponent</label><select id="cop">${f.length?`<optgroup label="Friends">${f.map(op).join('')}</optgroup><optgroup label="Everyone else">${o.map(op).join('')}</optgroup>`:opts.map(op).join('')}</select>`:'';
+  return _newV().replace(/<label for="cop">Opponent<\/label><select id="cop">[\s\S]*?<\/select>/,sel)};
