@@ -153,6 +153,8 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .bar b{font:600 12px Barlow,sans-serif;color:var(--ink);margin-bottom:2px}
 .bar u{position:absolute;left:50%;transform:translateX(-50%);width:100%;max-width:40px;height:2px;background:#e9efe9;opacity:.75;margin-bottom:0;text-decoration:none}
 .bar span{position:absolute;bottom:-20px;font:600 13px Barlow,sans-serif;color:var(--mut)}
+.mod.start>button,.mod.start>a{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:72px;margin:10px 0 0;padding:12px 16px;text-align:left;text-decoration:none;border-radius:12px;background:#245c3b;color:var(--ink)}
+.mod.start>button.pri{background:var(--yel);color:#14200f}.mod.start b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase}.mod.start span{font:400 15px Barlow,sans-serif;opacity:.85}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
@@ -199,7 +201,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='18 (Dec 23)';
+const APPV='19 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -790,6 +792,14 @@ function wxPaint(){
   bg.innerHTML=`<svg width="${W}" height="${DH}" viewBox="0 0 ${W} ${DH}">${defs}${s}</svg>`;
   fx.innerHTML=f?`<svg width="${W}" height="${VH}" viewBox="0 0 ${W} ${VH}">${defs}${f}</svg>`:''}
 addEventListener('resize',()=>wxPaint());
+/* START-CHOOSER */
+// Opening screen: Local (this app, unchanged) or Multiplayer (online.html). Tapping a turn notification goes straight online.
+{const q=new URLSearchParams(location.search);
+  if(q.get('online'))location.replace('online.html'+location.search);
+  else if(!q.get('local')&&!window.claude)ovl.innerHTML=`<div class="ov"><div class="mod start" role="dialog" aria-labelledby="sth"><h3 id="sth">Football Dice</h3><p class="mut">How are you playing?</p>
+    <button class="pri" data-a="close"><b>Local</b><span>One device, real dice: tap the squares you roll</span></button>
+    <a class="btn" href="online.html"><b>Multiplayer</b><span>Against friends on their phones: the app rolls, you take turns</span></a></div></div>`}
+/* END-CHOOSER */
 function boot(d){const g=d&&d.S!==undefined?d:null;if(g){S=g.S;tab=g.tab||'game';if(g.C)C=g.C}else{S=ls.get('fd.game')}render()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.claude?.hot?.snapshot?.(()=>({S,tab,C}));

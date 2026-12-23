@@ -1,0 +1,16 @@
+/* Online-only styles, added after the local app's styles. */
+.rdice{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.rd{width:58px;height:58px;border-radius:12px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.rd svg{width:44px;height:44px}.rd.w{background:#f4f4ef}.rd.g{background:#1f8a4c}
+.chart .cl.last{outline:3px solid var(--yel);outline-offset:-3px;z-index:1}
+.chart .cl.xx{background:repeating-linear-gradient(135deg,#7a2416 0 6px,#5a1a10 6px 12px)!important;text-decoration:line-through}
+.prompt .row button small{font:500 13px Barlow,sans-serif;opacity:.85}
+.cks{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px}
+.ck{display:flex!important;align-items:center;gap:8px;background:#0a2314;border-radius:10px;padding:10px 12px;margin:0!important;color:var(--ink)!important;font-weight:500!important}
+.ck input{width:22px!important;height:22px;min-height:0!important;margin:0}
+.cus{display:grid;gap:8px}.cus div{display:grid;gap:4px}
+.err{color:#ffb4a6;min-height:1.2em;margin:6px 0}
+.sb .mid small{color:var(--mut)}
+/* Phones: keep the chart and scoreboard readable on a narrow screen. */
+@media(max-width:600px){.chart .cl{min-height:34px;font-size:12px}.chart{gap:1px;padding:3px;grid-template-columns:16px repeat(12,minmax(0,1fr))}
+  .sb{padding:10px}.tm .res{font-size:11px;gap:2px 6px}.pts{font-size:44px!important}.prompt .row button{flex:1 1 140px}}
