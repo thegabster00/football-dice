@@ -14,3 +14,17 @@
 /* Phones: keep the chart and scoreboard readable on a narrow screen. */
 @media(max-width:600px){.chart .cl{min-height:34px;font-size:12px}.chart{gap:1px;padding:3px;grid-template-columns:16px repeat(12,minmax(0,1fr))}
   .sb{padding:10px}.tm .res{font-size:11px;gap:2px 6px}.pts{font-size:44px!important}.prompt .row button{flex:1 1 140px}}
+/* Leagues */
+.code{display:flex;align-items:center;gap:12px;background:#0a2314;border-radius:12px;padding:10px 14px;margin:10px 0}
+.code b{font:400 30px/1 Graduate,serif;letter-spacing:.12em;color:var(--yel)}
+.champ{background:var(--yel);color:#14200f;border-radius:12px;padding:12px 14px;font-size:18px;margin-top:10px}
+.lb tr.in td{background:rgba(243,225,59,.08)}.lb tr.in td:first-child{box-shadow:inset 3px 0 0 var(--yel)}
+.bracket{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;align-items:stretch}
+.bround{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:170px}
+.bround h4{margin:0;color:var(--mut);font:700 14px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.bm{background:var(--panel);border-radius:10px;padding:4px;display:grid;gap:2px}.bm.has{cursor:pointer}.bm.has:hover{outline:2px solid var(--line)}
+.bm small{color:var(--mut);padding:0 8px 4px}
+.bp{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:#0a2314;min-height:36px}
+.bp b{margin-left:auto}.bp.won{background:#1f5c37;font-weight:600}.bp.bye,.bp.tbd{color:var(--mut);font-style:italic}
+.bp .sd{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.1);font-size:12px}
+.champcol .bp.won{background:var(--yel);color:#14200f}

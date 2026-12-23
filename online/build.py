@@ -4,6 +4,8 @@ The local app's rules engine is reused as-is; only saving, rendering and the sta
 import re
 src = open('index.html').read()
 js = open('online/online.js').read()
+# Leagues go in before the start-up code at the end of online.js.
+js = js.replace('/* ---------- start ---------- */', open('online/leagues.js').read() + '\n/* ---------- start ---------- */', 1)
 css = open('online/online.css').read()
 def one(a, b):
     global src

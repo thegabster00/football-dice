@@ -3,7 +3,7 @@
    The app rolls the dice: each die is rolled on its own with the device's secure random generator.
    A turn is one side's possession; when it ends, the other player is notified. */
 const SB='https://iejxsouhjhxeborouddx.supabase.co',KEY='sb_publishable_9juzv7eyA-RY3662dMhAhg_dF5c_J5g',FN='dynamic-action';
-let ses=ls.get('fdo.ses'),players=[],list=[],G=null,view='lobby',gtab='game',busy=false,rolling=null,poll=null,draftC={};
+let ses=ls.get('fdo.ses'),players=[],list=[],leagues=[],G=null,view='lobby',gtab='game',busy=false,rolling=null,poll=null,draftC={};
 const MY=()=>ses&&ses.uid, pl=id=>players.find(p=>p.id===id), pn=id=>(pl(id)||{}).display||'Player';
 const mySide=()=>G?(G.p0===MY()?0:1):-1, sideId=t=>t===0?G.p0:G.p1;
 document.querySelector('h1').textContent='Football Dice Online';
@@ -42,7 +42,7 @@ async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
-    await push(S.phase==='over'?'final':null)}
+    await push(S.phase==='over'?'final':null);if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{busy=false;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
@@ -166,11 +166,15 @@ async function enablePush(){
 
 /* ---------- loading ---------- */
 async function loadLobby(){view='lobby';G=null;S=null;clearInterval(poll);
-  try{[players,list]=await Promise.all([api('profiles?select=id,username,display&order=display'),api('games?select=*&order=updated_at.desc&limit=200')])}catch(e){if(!ses){render();return}toast(e.message)}
+  try{let all;[players,all,leagues]=await Promise.all([api('profiles?select=id,username,display&order=display'),api('games?select=*&order=updated_at.desc&limit=300'),api('leagues?select=*&order=created_at.desc').catch(()=>[])]);
+    // League members can see each other's games; the lobby lists only yours.
+    list=all.filter(g=>g.p0===MY()||g.p1===MY())}catch(e){if(!ses){render();return}toast(e.message)}
   render()}
 async function openGame(id){clearInterval(poll);
   try{if(!players.length)players=await api('profiles?select=id,username,display');const r=await api(`games?id=eq.${id}&select=*`);if(!r.length){toast('Game not found');return loadLobby()}
-    G=r[0];view='game';S=G.state;if(S&&S.chart)C=S.chart;gtab=gtab==='box'||gtab==='log'?gtab:'game'}
+    G=r[0];view='game';S=G.state;if(S&&S.chart)C=S.chart;gtab=gtab==='box'||gtab==='log'?gtab:'game';
+    if(!S&&G.status==='active'&&(G.p0===MY()||G.p1===MY()))await kickoffLeagueGame();
+    if(G.p0!==MY()&&G.p1!==MY())gtab='box'}
   catch(e){toast(e.message)}
   render();
   // While waiting on the other player, check for their move every 15 seconds.
@@ -189,16 +193,23 @@ async function answer(id,yes){const g=list.find(x=>x.id===id);if(!g)return;
   try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');return loadLobby()}
     const st=g.settings,nfl=Object.assign({},st.nfl);nfl[MY()]=document.getElementById('at-'+id).value;
     for(const p of [g.p0,g.p1])if(nfl[p]==='random'||nfl[p]===undefined){const used=Object.values(nfl);const opts=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=opts[Math.floor(Math.random()*opts.length)]}
-    const chart={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>chart.p[r][c]=st.cust[i]||CU_DEF[i]);
-    let a,b;do{a=d6();b=d6()}while(a===b);const first=a>b?0:1;
-    S=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);S.chart=chart;S.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
-    S.wx=st.wx==='random'||!st.wx?WXK[Math.floor(Math.random()*WXK.length)]:st.wx;S.seen={};
-    log(`Opening roll: ${S.names[0]} ${a}, ${S.names[1]} ${b}. ${S.names[first]} receive · weather: ${WX[S.wx]}`,first);
-    const turn=sideId0(g,S.off);
+    S=newState(g,nfl);const turn=sideId0(g,S.off);
     const r=await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'active',state:S,turn,version:g.version+1})});
     notify(id,'accepted');await openGame(r[0].id)}
   catch(e){toast(e.message);loadLobby()}}
 const sideId0=(g,t)=>t===0?g.p0:g.p1;
+// A new game from its settings: the chart with its custom squares, NFL teams, weather, and the opening dice roll.
+function newState(g,nfl){const st=g.settings||{};
+  const chart={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>chart.p[r][c]=(st.cust||[])[i]||CU_DEF[i]);
+  let a,b;do{a=d6();b=d6()}while(a===b);const first=a>b?0:1;
+  const s=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);s.chart=chart;s.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
+  s.wx=st.wx==='random'||!st.wx?WXK[Math.floor(Math.random()*WXK.length)]:st.wx;s.seen={};
+  S=s;log(`Opening roll: ${s.names[0]} ${a}, ${s.names[1]} ${b}. ${s.names[first]} receive · weather: ${WX[s.wx]}`,first);return s}
+async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).nfl);
+  for(const p of [G.p0,G.p1])if(!nfl[p]||nfl[p]==='random'){const used=Object.values(nfl);const o=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=o[Math.floor(Math.random()*o.length)]}
+  const s=newState(G,nfl);
+  const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify({state:s,turn:sideId0(G,s.off),version:G.version+1})});
+  if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn')}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
 async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})})}catch(e){toast(e.message)}loadLobby()}
 
 /* ---------- game plan editor ---------- */
@@ -219,16 +230,17 @@ function loginV(){return `<section class="setup"><p>Play Football Dice against f
   <div class="row"><button class="pri" data-o="signin">Sign in</button><button data-o="signup">Create account</button></div>
   <p class="mut">Forgot your password? Ask Gabe to reset it.</p></section>`}
 function gameRow(g){const me=MY(),opp=g.p0===me?g.p1:g.p0,s=g.state,sc=s?` · ${s.score[g.p0===me?0:1]}–${s.score[g.p0===me?1:0]}`:'';
-  return `<li><button data-o="open" data-v="${g.id}"><span>${esc(pn(opp))}${sc}</span><b>${g.status==='over'?(s.score[g.p0===me?0:1]>s.score[g.p0===me?1:0]?'Won':'Lost'):g.turn===me?'Your turn':'Their turn'}</b></button></li>`}
-function lobbyV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me),theirs=act.filter(g=>g.turn!==me),
+  return `<li><button data-o="open" data-v="${g.id}"><span>${esc(pn(opp))}${sc}</span><b>${g.status==='over'?(s.score[g.p0===me?0:1]>s.score[g.p0===me?1:0]?'Won':'Lost'):!s?'Ready: tap to kick off':g.turn===me?'Your turn':'Their turn'}</b></button></li>`}
+function lobbyV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me||!g.state),theirs=act.filter(g=>g.turn!==me&&g.state),
   inc=list.filter(g=>g.status==='pending'&&g.created_by!==me),out=list.filter(g=>g.status==='pending'&&g.created_by===me),done=list.filter(g=>g.status==='over');
-  const fin=done.map(g=>{const t=g.p0===me?0:1;return {w:g.state.score[t]>g.state.score[1-t],opp:g.p0===me?g.p1:g.p0,pf:g.state.score[t],pa:g.state.score[1-t]}});
+  const fin=done.filter(g=>g.state).map(g=>{const t=g.p0===me?0:1;return {w:g.state.score[t]>g.state.score[1-t],opp:g.p0===me?g.p1:g.p0,pf:g.state.score[t],pa:g.state.score[1-t]}});
   const W=fin.filter(x=>x.w).length,h2h={};fin.forEach(x=>{const r=h2h[x.opp]||(h2h[x.opp]={w:0,l:0});x.w?r.w++:r.l++});
   let h=`<div class="row"><button class="pri" data-o="new">Challenge a friend</button><button class="ghost" data-o="refresh">Refresh</button>${typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted'?'':`<button class="ghost" data-o="push">Turn on notifications</button>`}</div>`;
   if(!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent))h+=`<div class="note">To get turn notifications on iPhone, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.</div>`;
   if(inc.length)h+=`<h3>Challenges for you</h3>${inc.map(g=>`<div class="prompt"><p class="big">${esc(pn(g.created_by))} challenged you</p><p class="mut">${g.settings.N||5} possessions each · you're ${g.p1===me?'home':'away'}</p>
     <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
     <div class="row"><button class="pri" data-o="accept" data-v="${g.id}">Accept and kick off</button><button class="bad" data-o="decline" data-v="${g.id}">Decline</button></div></div>`).join('')}`;
+  h+=leaguesBlock();
   h+=`<h3>Your turn</h3>${mine.length?`<ul class="gl">${mine.map(gameRow).join('')}</ul>`:'<p class="mut">Nothing waiting on you.</p>'}`;
   if(theirs.length)h+=`<h3>Waiting on them</h3><ul class="gl">${theirs.map(gameRow).join('')}</ul>`;
   if(out.length)h+=`<h3>Challenges you sent</h3><ul class="gl">${out.map(g=>`<li><button data-o="cancelCh" data-v="${g.id}"><span>${esc(pn(g.p0===me?g.p1:g.p0))} · waiting for an answer</span><b>Cancel</b></button></li>`).join('')}</ul>`;
@@ -307,6 +319,7 @@ function gameV(){const me=mySide(),o=S.off;
   let h=top+field();
   if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
   else if(myTurn())h+=myPanel();
+  else if(G.p0!==MY()&&G.p1!==MY())h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))} to play</p></div>`;
   else{const seen=(S.seen||{})[MY()]||0,news=S.log.slice(seen);
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}
     <div class="row"><button data-o="plan">Your defensive game plan</button><button class="ghost" data-o="refresh">Refresh</button></div></div>`}
