@@ -142,7 +142,9 @@ newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.i
 /* ---------- iPhone Home Screen gap fix ----------
    Some iOS versions size a Home Screen web app's screen short by the status bar's height when it draws under the
    status bar, so "pinned to the bottom" floats above the real bottom. Measure the gap and push the tab bar into it. */
-function fixGap(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,portrait=innerHeight>innerWidth;
+// Only when the app draws under the status bar (top safe area > 0); with a plain status bar iOS sizes the screen right.
+const topInset=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.append(d);const h=d.getBoundingClientRect().height;d.remove();return h};
+function fixGap(){const sa=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&topInset()>0,portrait=innerHeight>innerWidth;
   const full=Math.max(screen.width,screen.height),gap=sa&&portrait?Math.max(0,Math.min(80,full-innerHeight)):0;
   document.documentElement.style.setProperty('--gap',gap+'px')}
 fixGap();addEventListener('resize',fixGap);addEventListener('orientationchange',()=>setTimeout(fixGap,300));

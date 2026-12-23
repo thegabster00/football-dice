@@ -103,3 +103,6 @@ body.app #tabbar button[aria-current=true]{background:#e2efe5;color:var(--deep)}
 body.app #tabbar em{top:3px;left:calc(50% + 6px)}
 body.app .wrap{padding-bottom:calc(110px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
 body.app .toast{bottom:calc(100px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+/* the dock sits just above the home bar */
+body.app #tabbar{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
+body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}

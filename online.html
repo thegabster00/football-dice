@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#06130b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Football Dice">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -374,6 +374,9 @@ body.app #tabbar button[aria-current=true]{background:#e2efe5;color:var(--deep)}
 body.app #tabbar em{top:3px;left:calc(50% + 6px)}
 body.app .wrap{padding-bottom:calc(110px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
 body.app .toast{bottom:calc(100px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+/* the dock sits just above the home bar */
+body.app #tabbar{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
+body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
 </style>
 </head>
 <body>
@@ -409,7 +412,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='23 (Dec 23)';
+const APPV='24 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1662,7 +1665,9 @@ newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.i
 /* ---------- iPhone Home Screen gap fix ----------
    Some iOS versions size a Home Screen web app's screen short by the status bar's height when it draws under the
    status bar, so "pinned to the bottom" floats above the real bottom. Measure the gap and push the tab bar into it. */
-function fixGap(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,portrait=innerHeight>innerWidth;
+// Only when the app draws under the status bar (top safe area > 0); with a plain status bar iOS sizes the screen right.
+const topInset=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.append(d);const h=d.getBoundingClientRect().height;d.remove();return h};
+function fixGap(){const sa=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&topInset()>0,portrait=innerHeight>innerWidth;
   const full=Math.max(screen.width,screen.height),gap=sa&&portrait?Math.max(0,Math.min(80,full-innerHeight)):0;
   document.documentElement.style.setProperty('--gap',gap+'px')}
 fixGap();addEventListener('resize',fixGap);addEventListener('orientationchange',()=>setTimeout(fixGap,300));
