@@ -23,6 +23,8 @@ async function api(path,o={}){const t=await tok();
   const r=await fetch(`${SB}/rest/v1/${path}`,{...o,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation',...(o.headers||{})}});
   const x=await r.text();let d=null;try{d=x?JSON.parse(x):null}catch(e){}
   if(!r.ok)throw new Error((d&&(d.message||d.hint))||('Server error '+r.status));return d}
+// The same, retried up to 3 times if the connection drops or the server hiccups (not for real refusals).
+async function apiR(path,o={}){let last;for(let i=0;i<3;i++){try{return await api(path,o)}catch(e){last=e;if(!/Failed to fetch|NetworkError|Load failed|network|Server error 5|Server error 429/i.test(e.message))throw e;await sleep(300*(i+1)**2)}}throw last}
 async function notify(game_id,kind){return pushTo({game_id,kind})}
 // Push notifications reach phones where the app is closed or in the background.
 async function pushTo(body){try{await fetch(`${SB}/functions/v1/${FN}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){}}
@@ -34,11 +36,19 @@ save=()=>{};syncHist=function(){};
 // Whose move it is in the rules: the receiving side on a return, otherwise the side with the ball (kicker on kicks).
 function base(){const ph=S.phase;if(ph==='over')return -1;if(ph==='kret'||ph==='pret')return 1-S.off;return S.off}
 const actorSide=()=>S.phase==='over'?-1:S.handoff!=null?S.handoff:base();
+// The same game content? (The server can store fields in a different order, so compare with sorted keys.)
+const canon=v=>v&&typeof v==='object'?Array.isArray(v)?v.map(canon):Object.keys(v).sort().reduce((o,k)=>(o[k]=canon(v[k]),o),{}):v;
+const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+// Save my move. If the save was beaten only by a game-plan change from the other phone, send the move again on top of it.
 async function push(kind){
-  const over=S.phase==='over',a=actorSide(),body={state:S,turn:over?null:sideId(a),status:over?'over':'active',version:G.version+1};
-  const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify(body)});
-  if(!r||!r.length){toast('The game changed on the other phone. Reloading.');await openGame(G.id);return false}
-  G=r[0];if(kind)notify(G.id,kind);nudge([G.p0,G.p1],{what:'game',game:G.id});return true}
+  const over=S.phase==='over',a=actorSide(),base=G.state;
+  for(let i=0;i<4;i++){const body={state:S,turn:over?null:sideId(a),status:over?'over':'active',version:G.version+1};
+    const r=await apiR(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify(body)});
+    if(r&&r.length){G=r[0];if(kind)notify(G.id,kind);nudge([G.p0,G.p1],{what:'game',game:G.id});return true}
+    const now=(await apiR(`games?id=eq.${G.id}&select=*`))[0];
+    if(!now||now.status!=='active'||!same(now.state,base))break; // a real change: the move can't stand
+    G.version=now.version;G.plans=now.plans}
+  toast('The game changed on the other phone. Reloading.');await openGame(G.id);return false}
 // Run one of my moves: the rules engine does the work, the defense's game plan answers for it, then save.
 // The start of my turn, for the possession summary in the other player's notification.
 function markTurn(){if(!S.turnStart||S.turnStart.who!==MY())S.turnStart={who:MY(),log:S.log.length,st:JSON.parse(JSON.stringify(S.st)),score:S.score.slice()}}
@@ -200,38 +210,56 @@ async function enablePush(){
   catch(e){toast('Could not turn on notifications: '+e.message)}}
 
 /* ---------- loading ---------- */
-async function loadLobby(){view='lobby';G=null;S=null;clearInterval(poll);
+async function loadLobby(){view='lobby';G=null;S=null;clearInterval(poll);const navStamp=++navSeq;
   try{let all;[players,all,leagues]=await Promise.all([api('profiles?select=id,username,display&order=display'),api('games?select=*&order=updated_at.desc&limit=300'),api('leagues?select=*&order=created_at.desc').catch(()=>[])]);
     // League members can see each other's games; the lobby lists only yours.
     list=all.filter(g=>g.p0===MY()||g.p1===MY())}catch(e){if(!ses){render();return}toast(e.message)}
+  if(navStamp!==navSeq)return; // they went somewhere else meanwhile
   render()}
-async function openGame(id){clearInterval(poll);
+let navSeq=0;
+async function openGame(id){if((busy||rolling)&&G&&G.id===id)return; // never reload a game in the middle of my own roll
+  clearInterval(poll);const navStamp=++navSeq;
   try{if(!players.length)players=await api('profiles?select=id,username,display');const r=await api(`games?id=eq.${id}&select=*`);if(!r.length){toast('Game not found');return loadLobby()}
+    if(navStamp!==navSeq)return;
+    if(G&&G.id===r[0].id&&G.version>r[0].version){view='game';render();return} // what I have is newer
     G=r[0];view='game';S=G.state;if(S&&S.chart)C=S.chart;gtab=gtab==='box'||gtab==='log'?gtab:'game';
     if(!S&&G.status==='active'&&(G.p0===MY()||G.p1===MY()))await kickoffLeagueGame();
     if(G.p0!==MY()&&G.p1!==MY())gtab='box'}
   catch(e){toast(e.message)}
   render();
-  // While waiting on the other player, check for their move every 15 seconds.
-  poll=setInterval(async()=>{if(view!=='game'||!G||myTurn()||busy||document.hidden)return;
-    try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&r[0].version!==G.version){G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render()}}catch(e){}},15000)}
+  // Backup for the live connection: while waiting on the other player, ask every 3 seconds whether the game changed
+  // (a tiny request), and load it only when it has.
+  poll=setInterval(async()=>{if(view!=='game'||!G||myTurn()||busy||rolling||document.hidden)return;const id=G.id,v=G.version;
+    try{const q=await api(`games?id=eq.${id}&select=version`);if(!q[0]||q[0].version<=v)return;
+      const r=await api(`games?id=eq.${id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const was=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!was&&myTurn())toast('Your ball!')}}catch(e){}},3000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses){G?openGame(G.id):view==='lobby'&&loadLobby()}});
 
 /* ---------- challenges ---------- */
 const PRESET=[['P6|Pick 6','Pick 6'],['HDG','Half the distance to the goal (HDG)'],['1ST','First down'],['TD','Touchdown'],['TO','TO'],['NG','No gain'],['20','20 yards'],['-5|Sack','Sack −5']];
 const CU_DEF=['P6|Pick 6','HDG','1ST'];
-async function sendChallenge(){const v=id=>document.getElementById(id).value;const opp=v('cop');if(!opp){toast('Pick an opponent');return}
+// Answering and sending challenges: one tap only (the button says what it's doing), always against the latest copy.
+let acting=false;
+function working(sel,text){document.querySelectorAll(sel).forEach(b=>{b.disabled=true;if(text&&b.matches('[data-o]'))b.dataset.was=b.textContent});const b=document.querySelector(sel);if(b&&text)b.textContent=text}
+async function sendChallenge(){if(acting)return;const v=id=>document.getElementById(id).value;const opp=v('cop');if(!opp){toast('Pick an opponent');return}acting=true;working('[data-o=send]','Sending…');
+  try{return await sendChallenge0(opp,v)}finally{acting=false}}
+async function sendChallenge0(opp,v){
   const home=v('chome')==='me',cust=[0,1,2].map(i=>v('cc'+i)),nfl={};nfl[MY()]=v('cteam');
   const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl}};
-  try{const r=await api('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');loadLobby()}catch(e){toast(e.message)}}
-async function answer(id,yes){const g=list.find(x=>x.id===id);if(!g)return;
-  try{if(!yes){await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});notify(id,'declined');nudge([g.created_by],{what:'lobby'});return loadLobby()}
-    const st=g.settings,nfl=Object.assign({},st.nfl);nfl[MY()]=document.getElementById('at-'+id).value;
+  try{const r=await apiR('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');await loadLobby()}catch(e){toast('Couldn’t send the challenge: '+e.message);render()}}
+async function answer(id,yes){if(acting)return;acting=true;const team=(document.getElementById('at-'+id)||{}).value||'random';
+  working(`[data-o=accept][data-v="${id}"],[data-o=decline][data-v="${id}"]`);const btn=document.querySelector(`[data-o=${yes?'accept':'decline'}][data-v="${id}"]`);if(btn)btn.textContent=yes?'Accepting…':'Declining…';
+  try{const g=(await apiR(`games?id=eq.${id}&select=*`))[0];
+    if(!g||g.status!=='pending'){toast(!g?'That challenge is gone':g.status==='cancelled'?'They cancelled that challenge':'That challenge was already answered');if(g&&g.status==='active')return openGame(id);return loadLobby()}
+    if(!yes){const r=await apiR(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'declined',version:g.version+1})});if(!r||!r.length)throw new Error('it changed, try again');notify(id,'declined');nudge([g.created_by],{what:'lobby'});toast('Challenge declined');return loadLobby()}
+    const st=g.settings,nfl=Object.assign({},st.nfl);nfl[MY()]=team;
     for(const p of [g.p0,g.p1])if(nfl[p]==='random'||nfl[p]===undefined){const used=Object.values(nfl);const opts=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=opts[Math.floor(Math.random()*opts.length)]}
     S=newState(g,nfl);const turn=sideId0(g,S.off);
-    const r=await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'active',state:S,turn,version:g.version+1})});
-    notify(id,'accepted');nudge([g.created_by],{what:'game',game:id});await openGame(r[0].id)}
-  catch(e){toast(e.message);loadLobby()}}
+    const r=await apiR(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'active',state:S,turn,version:g.version+1})});
+    if(!r||!r.length){const x=(await apiR(`games?id=eq.${id}&select=*`))[0];if(x&&x.status==='active')return openGame(id);throw new Error('it changed, try again')}
+    notify(id,'accepted');nudge([g.created_by],{what:'game',game:id});
+    // straight into the game, no second load
+    navSeq++;G=r[0];S=G.state;C=S.chart;view='game';gtab='game';gameFrom='lobby';list=list.map(x=>x.id===id?G:x);render()}
+  catch(e){toast('Couldn’t '+(yes?'accept':'decline')+': '+e.message);loadLobby()}finally{acting=false}}
 const sideId0=(g,t)=>t===0?g.p0:g.p1;
 // A new game from its settings: the chart with its custom squares, NFL teams, weather, and the opening dice roll.
 function newState(g,nfl){const st=g.settings||{};
@@ -245,7 +273,9 @@ async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).n
   const s=newState(G,nfl);
   const r=await api(`games?id=eq.${G.id}&version=eq.${G.version}`,{method:'PATCH',body:JSON.stringify({state:s,turn:sideId0(G,s.off),version:G.version+1})});
   if(r&&r.length){G=r[0];S=G.state;C=S.chart;if(G.turn!==MY())notify(G.id,'turn');nudge([G.p0,G.p1],{what:'game',game:G.id})}else{const x=(await api(`games?id=eq.${G.id}&select=*`))[0];G=x;S=x.state;if(S)C=S.chart}}
-async function cancelCh(id){const g=list.find(x=>x.id===id);try{await api(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})});nudge([g.p0,g.p1],{what:'lobby'})}catch(e){toast(e.message)}loadLobby()}
+async function cancelCh(id){if(acting)return;acting=true;working(`[data-o=cancelCh][data-v="${id}"]`,'Cancelling…');
+  try{const g=(await apiR(`games?id=eq.${id}&select=*`))[0];if(g&&g.status==='pending'){const r=await apiR(`games?id=eq.${id}&version=eq.${g.version}`,{method:'PATCH',body:JSON.stringify({status:'cancelled',version:g.version+1})});if(r&&r.length){nudge([g.p0,g.p1],{what:'lobby'});toast('Challenge cancelled')}}else toast('They already answered it')}
+  catch(e){toast('Couldn’t cancel: '+e.message)}finally{acting=false}loadLobby()}
 
 /* ---------- game plan editor ---------- */
 async function savePlan(){const P={blitz:{on:[...document.querySelectorAll('[name=pb]:checked')].map(x=>x.value),type:document.getElementById('pbt').value},

@@ -34,10 +34,10 @@ async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq
 
 /* ---------- list rows ---------- */
 const rowBtn=(attrs,id,title,sub,right,cls='')=>`<li><button class="lr ${cls}" ${attrs}>${id?av(id):''}<span>${title}${sub?`<small>${sub}</small>`:''}</span>${right||''}<i class="chev">${svg('chev',18)}</i></button></li>`;
-gameRow=function(g){const me=MY(),opp=g.p0===me?g.p1:g.p0,s=g.state,mi=g.p0===me?0:1,sc=s?`${s.score[mi]}–${s.score[1-mi]}`:'';
+gameRow=function(g){const me=MY(),opp=g.p0===me?g.p1:g.p0,s=g.state,mi=g.p0===me?0:1,sc=s&&s.score?`${s.score[mi]}–${s.score[1-mi]}`:'';
   const lg=g.league_id&&leagues.find(l=>l.id===g.league_id),stage=(g.settings||{}).stage==='playoff'?'Playoffs':lg?'League':'';
-  const st=g.status==='over'?(s.score[mi]>s.score[1-mi]?['Won','w']:['Lost','l']):!s?['Kick off','y']:g.turn===me?['Your turn','y']:['Their turn',''];
-  const sub=[sc,lg?esc(lg.name)+(stage==='Playoffs'?' · playoffs':''):'',s&&g.status!=='over'?`Poss ${Math.min(s.poss[mi],s.N+s.ot)}/${s.N}`:''].filter(Boolean).join(' · ');
+  const st=g.status==='over'?(s&&s.score&&s.score[mi]>s.score[1-mi]?['Won','w']:['Lost','l']):!s?['Kick off','y']:g.turn===me?['Your turn','y']:['Their turn',''];
+  const sub=[sc,lg?esc(lg.name)+(stage==='Playoffs'?' · playoffs':''):'',s&&s.poss&&g.status!=='over'?`Poss ${Math.min(s.poss[mi],s.N+(s.ot||0))}/${s.N}`:''].filter(Boolean).join(' · ');
   return rowBtn(`data-o="open" data-v="${g.id}"`,opp,`<span>${esc(pn(opp))}</span>`,sub,`<b class="pill ${st[1]}">${st[0]}</b>`)};
 
 /* ---------- tab screens ---------- */
@@ -119,7 +119,7 @@ const _openGame=openGame;
 openGame=async function(id){if(view==='league')gameFrom='league';else if(view!=='game'&&view!=='plan')gameFrom='lobby';return _openGame(id)};
 const _loadLobby=loadLobby;
 loadLobby=async function(){const keep=TABV.includes(view)&&view!=='lobby'?view:null;await Promise.all([loadFriends(),_loadLobby()]);if(keep){view=keep;render()}};
-async function goTab(k){clearInterval(poll);G=null;S=null;view=k;window.scrollTo(0,0);render();
+async function goTab(k){clearInterval(poll);navSeq++;G=null;S=null;view=k;window.scrollTo(0,0);render();
   if(k==='lobby'||k==='leagues'||k==='me')await loadLobby();if(k==='friends'){await loadFriends();try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}render()}}
 function goBack(){window.scrollTo(0,0);
   if(view==='plan'){view='game';return render()}
@@ -172,12 +172,14 @@ render=function(){_render2();const tabs=ses&&!document.body.classList.contains('
    A Home Screen app is paused in the background, not reloaded, so: refresh the data when it comes back and every
    30 seconds on the main tabs, pull down to refresh, and load a newer version of the app when one is on the site. */
 let lastFresh=0;
+async function lobbyData(){try{const [p,all,lg]=await Promise.all([api('profiles?select=id,username,display&order=display'),api('games?select=*&order=updated_at.desc&limit=300'),api('leagues?select=*&order=created_at.desc').catch(()=>leagues)]);
+  players=p;list=all.filter(g=>g.p0===MY()||g.p1===MY());leagues=lg||[]}catch(e){}}
 async function refreshAll(){if(!ses||busy||rolling)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
   lastFresh=Date.now();
-  if(TABV.includes(view)){const v=view;await Promise.all([loadFriends(),(async()=>{try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}})()]);
-    if(v==='lobby'||v==='leagues'||v==='me')await loadLobby();else{try{list=(await api('games?select=*&order=updated_at.desc&limit=300')).filter(g=>g.p0===MY()||g.p1===MY())}catch(e){}if(view===v)render()}}
+  // Data only: never change the screen (the player may have opened a game while this was loading).
+  if(TABV.includes(view)){await Promise.all([loadFriends(),lobbyData()]);if(TABV.includes(view))render()}
   else if(view==='league'&&L)await openLeague(L.id)}
-setInterval(()=>{if(!document.hidden&&TABV.includes(view))refreshAll()},30e3);
+setInterval(()=>{if(!document.hidden&&TABV.includes(view))refreshAll()},10e3); // backup for live updates on the main tabs
 async function checkUpdate(){try{const r=await fetch('online.html',{cache:'no-store'});const v=/const APPV='([^']+)'/.exec(await r.text());
   // only for a newer version number, and at most once a minute (the site can briefly serve an older copy right after an update)
   const last=+(sessionStorage.getItem('fdo.upd')||0);if(v&&parseInt(v[1])>parseInt(APPV)&&Date.now()-last>60e3&&!busy&&!rolling){sessionStorage.setItem('fdo.upd',Date.now());toast('Updating to the latest version…');const reg=await navigator.serviceWorker?.getRegistration();await reg?.update().catch(()=>{});setTimeout(()=>location.reload(),600);return true}}catch(e){}return false}
@@ -207,7 +209,7 @@ function nudge(ids,msg){const to=[...new Set(ids)].filter(id=>id&&id!==MY());if(
 let nudgeT=null;
 function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst of nudges (one per roll) becomes one refresh
   if(busy||rolling){nudgeT=setTimeout(()=>onNudge(m),400);return}
-  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&r[0].version!==G.version){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
+  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
   if(m.what==='league'&&view==='league'&&L&&L.id===m.league)return openLeague(L.id);
   if(m.what==='friends'){await loadFriends();if(view==='friends'||TABV.includes(view))render();if(view!=='friends'){const inc=incoming().some(f=>f.a===m.from),fr=myFriends().includes(m.from);toast(inc?`${pn(m.from)} sent you a friend request`:fr?`You and ${pn(m.from)} are now friends`:`${pn(m.from)} updated your friendship`)}return}
   if(TABV.includes(view))return refreshAll();

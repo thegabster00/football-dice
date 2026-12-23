@@ -55,7 +55,7 @@ async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{metho
 const nudgeLeague=()=>L&&nudge(LM.map(m=>m.user_id),{what:'league',league:L.id});
 
 /* ---------- actions ---------- */
-async function openLeague(id){clearInterval(poll);G=null;S=null;view='league';
+async function openLeague(id){clearInterval(poll);navSeq++;G=null;S=null;view='league';
   try{if(!players.length)players=await api('profiles?select=id,username,display');await leagueAdvance(id)}catch(e){toast(e.message)}render()}
 async function createLeague(){const v=id=>document.getElementById(id).value;const name=v('lname').trim();if(!name){toast('Give the league a name');return}
   let fmt=v('lpo');if(fmt==='custom')fmt=String(Math.max(2,+v('lpon')||2));
