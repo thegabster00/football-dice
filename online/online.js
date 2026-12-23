@@ -23,7 +23,9 @@ async function api(path,o={}){const t=await tok();
   const r=await fetch(`${SB}/rest/v1/${path}`,{...o,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation',...(o.headers||{})}});
   const x=await r.text();let d=null;try{d=x?JSON.parse(x):null}catch(e){}
   if(!r.ok)throw new Error((d&&(d.message||d.hint))||('Server error '+r.status));return d}
-async function notify(game_id,kind){try{await fetch(`${SB}/functions/v1/${FN}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({game_id,kind})})}catch(e){}}
+async function notify(game_id,kind){return pushTo({game_id,kind})}
+// Push notifications reach phones where the app is closed or in the background.
+async function pushTo(body){try{await fetch(`${SB}/functions/v1/${FN}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){}}
 
 /* ---------- local app hooks: online games never touch the local game or records ---------- */
 save=()=>{};syncHist=function(){};
@@ -377,6 +379,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   if(!ses){view='login';render();return}
   try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}
   if(!ses){render();return}
-  if(q.get('game'))await openGame(q.get('game'));else await loadLobby()})();
+  if(q.get('game'))await openGame(q.get('game'));else if(q.get('league'))await openLeague(q.get('league'));else if(q.get('tab')==='friends'){await loadLobby();goTab('friends')}else await loadLobby()})();
 // Read-only handle for automated tests.
 window.__fd={get G(){return G},get S(){return S},get busy(){return busy},myTurn,openGame,loadLobby};

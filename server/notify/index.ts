@@ -3,7 +3,9 @@
 // are made the first time it runs and kept in the private "vapid" table.
 //
 // GET  -> { publicKey } for the app to subscribe a device.
-// POST { game_id, kind } with the player's sign-in token -> notifies the other player in that game.
+// POST { game_id, kind } -> notifies the other player in that game.
+// POST { to, kind: friend_request | friend_accept } -> notifies that player.
+// POST { league_id, kind: league_join | league_season | league_playoffs | league_game | league_champion } -> notifies the other members.
 //      kind: "turn" | "challenge" | "accepted" | "declined" | "final" | "plan"
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -121,6 +123,21 @@ function words(kind: string, me: string, g: any) {
   }
 }
 
+// Send one message to every device of these players; forget devices that are gone.
+async function sendTo(ids: string[], msg: unknown) {
+  let sent = 0, devices = 0;
+  for (const id of ids) {
+    const subs = await db(`push_subs?user_id=eq.${encodeURIComponent(id)}&select=id,sub`);
+    devices += subs.length;
+    for (const s of subs) {
+      const r = await push(s.sub, msg);
+      if (r.ok) sent++;
+      else if (r.status === 404 || r.status === 410) await db(`push_subs?id=eq.${s.id}`, { method: "DELETE" });
+    }
+  }
+  return { sent, devices };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -130,20 +147,40 @@ Deno.serve(async (req) => {
     const u = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: SERVICE, Authorization: auth } });
     if (!u.ok) return json({ error: "sign in first" }, 401);
     const user = await u.json();
-    const { game_id, kind = "turn" } = await req.json();
-    const g = (await db(`games?id=eq.${encodeURIComponent(game_id)}&select=*`))[0];
+    const body = await req.json();
+    const kind: string = body.kind || "turn";
+    const me = (await db(`profiles?id=eq.${user.id}&select=display`))[0]?.display || "Someone";
+    // Friends: only between two players who have a friend row (a request or a friendship).
+    if (body.to) {
+      const to = String(body.to), u = user.id;
+      const rel = await db(`friends?or=(and(a.eq.${u},b.eq.${encodeURIComponent(to)}),and(a.eq.${encodeURIComponent(to)},b.eq.${u}))&select=status`);
+      if (!rel.length && kind !== "friend_removed") return json({ error: "not friends" }, 403);
+      const msg = kind === "friend_accept" ? [`${me} accepted your friend request`, "Tap to challenge them."]
+        : [`${me} sent you a friend request`, "Tap to accept."];
+      return json(await sendTo([to], { title: msg[0], body: msg[1], url: `${APP}?online=1&tab=friends`, tag: `friend-${u}` }));
+    }
+    // Leagues: tell the other members (the caller must be a member).
+    if (body.league_id) {
+      const lid = encodeURIComponent(body.league_id);
+      const members = await db(`league_members?league_id=eq.${lid}&select=user_id`);
+      if (!members.some((m: any) => m.user_id === user.id)) return json({ error: "not in this league" }, 403);
+      const l = (await db(`leagues?id=eq.${lid}&select=name`))[0] || { name: "your league" };
+      const text: Record<string, [string, string]> = {
+        league_join: [l.name, `${me} joined the league.`],
+        league_season: [l.name, "The season has started. Your games are ready to kick off."],
+        league_playoffs: [l.name, "The playoffs are set. Check the bracket."],
+        league_game: [l.name, "A new playoff game is ready."],
+        league_champion: [l.name, "We have a champion! See who won."],
+      };
+      const [title, msg] = text[kind] || [l.name, "Something changed in the league."];
+      return json(await sendTo(members.map((m: any) => m.user_id).filter((id: string) => id !== user.id), { title, body: msg, url: `${APP}?online=1&league=${body.league_id}`, tag: `league-${body.league_id}` }));
+    }
+    // Games: tell the other player.
+    const g = (await db(`games?id=eq.${encodeURIComponent(body.game_id)}&select=*`))[0];
     if (!g || ![g.p0, g.p1].includes(user.id)) return json({ error: "not your game" }, 403);
     const to = g.p0 === user.id ? g.p1 : g.p0;
-    const me = (await db(`profiles?id=eq.${user.id}&select=display`))[0]?.display || "Your opponent";
-    const [title, body] = words(kind, me, g);
-    const subs = await db(`push_subs?user_id=eq.${to}&select=id,sub`);
-    let sent = 0;
-    for (const s of subs) {
-      const r = await push(s.sub, { title, body, url: `${APP}?online=1&game=${g.id}`, tag: `game-${g.id}` });
-      if (r.ok) sent++;
-      else if (r.status === 404 || r.status === 410) await db(`push_subs?id=eq.${s.id}`, { method: "DELETE" });
-    }
-    return json({ sent, devices: subs.length });
+    const [title, text] = words(kind, me, g);
+    return json(await sendTo([to], { title, body: text, url: `${APP}?online=1&game=${g.id}`, tag: `game-${g.id}` }));
   } catch (e) {
     return json({ error: String(e) }, 500);
   }

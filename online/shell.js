@@ -27,9 +27,9 @@ const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
 const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
 async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
   try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
-    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'});pushTo({to:id,kind:theirs?'friend_accept':'friend_request'})}catch(e){toast(e.message)}
   await loadFriends();render()}
-async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'});pushTo({to:id,kind:'friend_accept'})}catch(e){toast(e.message)}await loadFriends();render()}
 async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'});nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
 
 /* ---------- list rows ---------- */
@@ -215,3 +215,27 @@ function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveConnect()});
 setInterval(liveConnect,10e3);liveConnect();
 const _keep=keep;keep=function(d){_keep(d);setTimeout(liveConnect,100)};
+
+/* ---------- Games tab: filter chips (Your turn / Waiting / Challenges / Finished) ---------- */
+let gfilter='turn';
+gamesV=function(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me||!g.state),theirs=act.filter(g=>g.turn!==me&&g.state),
+  inc=list.filter(g=>g.status==='pending'&&g.created_by!==me),out=list.filter(g=>g.status==='pending'&&g.created_by===me),done=list.filter(g=>g.status==='over'&&g.state);
+  const chips=[['turn','Your turn',mine.length,mine.length>0],['wait','Waiting',theirs.length,false],['ch','Challenges',inc.length+out.length,inc.length>0],['done','Finished',done.length,false]];
+  if(!['turn','wait','ch','done'].includes(gfilter))gfilter='turn';
+  let h=heroGames();
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  if(!notifOn)h+=`<div class="tip">${!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)?'To get turn notifications, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.':'Get a notification when it’s your turn.'} ${isStandalone()||!/iPhone|iPad/.test(navigator.userAgent)?'<button class="link" data-o="push">Turn on</button>':''}</div>`;
+  h+=`<div class="chips" role="tablist">${chips.map(([k,l,n,hot])=>`<button role="tab" data-n="gf" data-v="${k}" aria-selected="${gfilter===k}" class="${hot?'hot':''}">${l}<b>${n}</b></button>`).join('')}</div>`;
+  const empty=t=>`<p class="empty">${t}</p>`;
+  if(gfilter==='turn')h+=mine.length?`<ul class="list">${mine.map(gameRow).join('')}</ul>`:empty('Nothing waiting on you.');
+  if(gfilter==='wait')h+=theirs.length?`<ul class="list">${theirs.map(gameRow).join('')}</ul>`:empty('No games waiting on your opponents.');
+  if(gfilter==='ch'){
+    h+=`<h3 class="sh">Sent to you</h3>`+(inc.length?inc.map(g=>`<div class="card ch-in"><div class="who">${av(g.created_by)}<span><b>${esc(pn(g.created_by))}</b><small>${g.settings.N||5} possessions · you're ${g.p1===me?'home':'away'} · ${day(new Date(g.created_at).getTime())}</small></span></div>
+      <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
+      <div class="two"><button class="bad" data-o="decline" data-v="${g.id}">Decline</button><button class="pri" data-o="accept" data-v="${g.id}">Accept</button></div></div>`).join(''):empty('No challenges waiting for your answer.'));
+    h+=`<h3 class="sh">You sent</h3>`+(out.length?`<ul class="list">${out.map(g=>{const o=g.p0===me?g.p1:g.p0,s=lastSeen(o);return `<li><div class="lr">${av(o)}<span>${esc(pn(o))}<small>${g.settings.N||5} possessions · sent ${day(new Date(g.created_at).getTime())} · <i class="dot${s.on?' on':''}"></i>${s.on?'online now':s.txt.toLowerCase()}</small></span><button class="ghost sm" data-o="cancelCh" data-v="${g.id}">Cancel</button></div></li>`}).join('')}</ul>`:empty('No challenges out. Tap New challenge to send one.'))}
+  if(gfilter==='done')h+=done.length?`<ul class="list">${done.slice(0,60).map(gameRow).join('')}</ul>`:empty('No finished games yet.');
+  return h};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n=gf]');if(!b)return;gfilter=b.dataset.v;render()},true);
+// After sending a challenge, show it under Challenges.
+const _send=sendChallenge;sendChallenge=async function(){gfilter='ch';return _send()};

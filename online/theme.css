@@ -110,3 +110,8 @@ body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px
 body.app .tb-local{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:600 14px Barlow,sans-serif}
 #ptr{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));z-index:9;width:36px;height:36px;margin-top:4px;border-radius:50%;background:#fff;color:var(--deep,#0d2c1b);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transform:translate(-50%,0);pointer-events:none;transition:opacity .15s}
 #ptr.spin svg{animation:ptrspin .7s linear infinite}@keyframes ptrspin{to{transform:rotate(360deg)}}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 12px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+body.app .chips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;background:#fff;color:var(--ink);font:600 15px Barlow,sans-serif;box-shadow:0 1px 2px rgba(13,44,27,.06);border:1px solid var(--line)}
+.chips b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--soft);color:var(--mut);font:700 12px/20px Barlow,sans-serif;text-align:center}
+body.app .chips button.hot b{background:#d9472f;color:#fff}
+body.app .chips button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}body.app .chips button[aria-selected=true] b{background:rgba(255,255,255,.18);color:#fff}

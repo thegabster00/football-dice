@@ -382,6 +382,11 @@ body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px
 body.app .tb-local{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:600 14px Barlow,sans-serif}
 #ptr{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));z-index:9;width:36px;height:36px;margin-top:4px;border-radius:50%;background:#fff;color:var(--deep,#0d2c1b);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transform:translate(-50%,0);pointer-events:none;transition:opacity .15s}
 #ptr.spin svg{animation:ptrspin .7s linear infinite}@keyframes ptrspin{to{transform:rotate(360deg)}}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 12px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+body.app .chips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;background:#fff;color:var(--ink);font:600 15px Barlow,sans-serif;box-shadow:0 1px 2px rgba(13,44,27,.06);border:1px solid var(--line)}
+.chips b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--soft);color:var(--mut);font:700 12px/20px Barlow,sans-serif;text-align:center}
+body.app .chips button.hot b{background:#d9472f;color:#fff}
+body.app .chips button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}body.app .chips button[aria-selected=true] b{background:rgba(255,255,255,.18);color:#fff}
 </style>
 </head>
 <body>
@@ -417,7 +422,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='28 (Dec 23)';
+const APPV='30 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1057,7 +1062,9 @@ async function api(path,o={}){const t=await tok();
   const r=await fetch(`${SB}/rest/v1/${path}`,{...o,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation',...(o.headers||{})}});
   const x=await r.text();let d=null;try{d=x?JSON.parse(x):null}catch(e){}
   if(!r.ok)throw new Error((d&&(d.message||d.hint))||('Server error '+r.status));return d}
-async function notify(game_id,kind){try{await fetch(`${SB}/functions/v1/${FN}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({game_id,kind})})}catch(e){}}
+async function notify(game_id,kind){return pushTo({game_id,kind})}
+// Push notifications reach phones where the app is closed or in the background.
+async function pushTo(body){try{await fetch(`${SB}/functions/v1/${FN}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){}}
 
 /* ---------- local app hooks: online games never touch the local game or records ---------- */
 save=()=>{};syncHist=function(){};
@@ -1455,9 +1462,9 @@ async function leagueAdvance(id){
   const st=L.settings||{},base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
   if(L.status==='playoffs'){const br=bracket();if(!br)return;let made=false;
     for(const n of br.need){await rpc('fd_make_game',{l:id,a:n.away.id,b:n.home.id,s:{...base,slot:n.slot,stage:'playoff',round:n.r}});made=true}
-    if(made){LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);nudgeLeague()}
-    const b2=bracket();if(b2&&b2.champ&&L.owner===MY())await setLeague({status:'done',settings:{...L.settings,champion:b2.champ.id}})}
-  else if(L.status==='season'&&seasonDone()&&!qualifiers(st.playoffs,LM.length)&&L.owner===MY()){const top=standings()[0];if(top)await setLeague({status:'done',settings:{...L.settings,champion:top.id}})}}
+    if(made){LG=await api(`games?league_id=eq.${id}&select=*&order=created_at`);nudgeLeague();pushTo({league_id:id,kind:'league_game'})}
+    const b2=bracket();if(b2&&b2.champ&&L.owner===MY())await setLeague({status:'done',settings:{...L.settings,champion:b2.champ.id}});pushTo({league_id:id,kind:'league_champion'})}
+  else if(L.status==='season'&&seasonDone()&&!qualifiers(st.playoffs,LM.length)&&L.owner===MY()){const top=standings()[0];if(top)await setLeague({status:'done',settings:{...L.settings,champion:top.id}});pushTo({league_id:id,kind:'league_champion'})}}
 async function setLeague(patch){const r=await api(`leagues?id=eq.${L.id}`,{method:'PATCH',body:JSON.stringify(patch)});if(r&&r[0])L=r[0];nudgeLeague()}
 const nudgeLeague=()=>L&&nudge(LM.map(m=>m.user_id),{what:'league',league:L.id});
 
@@ -1469,16 +1476,16 @@ async function createLeague(){const v=id=>document.getElementById(id).value;cons
   const settings={N:+v('ln'),rr:+v('lrr'),playoffs:fmt,cust:[0,1,2].map(i=>v('lc'+i))};
   try{const l=await rpc('fd_create_league',{lname:name,lsettings:settings,lteam:v('lteam')});toast(`League created. Code: ${l.code}`);await openLeague(l.id)}catch(e){toast(e.message)}}
 async function joinLeague(){const v=id=>document.getElementById(id).value;const code=v('jcode').trim();if(code.length<4){toast('Enter the league code');return}
-  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id);nudgeLeague()}catch(e){toast(e.message)}}
+  try{const l=await rpc('fd_join_league',{lcode:code,lteam:v('jteam')});toast(`You joined ${l.name}`);await openLeague(l.id);nudgeLeague();pushTo({league_id:l.id,kind:'league_join'})}catch(e){toast(e.message)}}
 async function startSeason(){if(LM.length<2){toast('You need at least 2 players');return}
   try{await setLeague({status:'season'});const st=L.settings||{},rr=st.rr||1,base={N:st.N||5,cust:st.cust||CU_DEF,nfl:Object.fromEntries(LM.map(m=>[m.user_id,m.team]))};
     const ids=LM.map(m=>m.user_id);
     for(let k=0;k<rr;k++)for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
       const flip=(i+j+k)%2===1,home=flip?ids[i]:ids[j],away=flip?ids[j]:ids[i];
       await rpc('fd_make_game',{l:L.id,a:away,b:home,s:{...base,slot:`s-${k}-${i}-${j}`,stage:'season'}})}
-    toast('Season started: every game is on the schedule');await openLeague(L.id);nudgeLeague()}catch(e){toast(e.message)}}
+    toast('Season started: every game is on the schedule');await openLeague(L.id);nudgeLeague();pushTo({league_id:L.id,kind:'league_season'})}catch(e){toast(e.message)}}
 async function startPlayoffs(){const q=qualifiers((L.settings||{}).playoffs,LM.length);
-  try{const seeds=standings().slice(0,q).map(t=>t.id);await setLeague({status:'playoffs',settings:{...L.settings,seeds}});await leagueAdvance(L.id);toast('Playoffs are set');render()}catch(e){toast(e.message)}}
+  try{const seeds=standings().slice(0,q).map(t=>t.id);await setLeague({status:'playoffs',settings:{...L.settings,seeds}});pushTo({league_id:L.id,kind:'league_playoffs'});await leagueAdvance(L.id);toast('Playoffs are set');render()}catch(e){toast(e.message)}}
 async function leaveLeague(){try{nudgeLeague();await api(`league_members?league_id=eq.${L.id}&user_id=eq.${MY()}`,{method:'DELETE'});toast('You left the league');loadLobby()}catch(e){toast(e.message)}}
 async function deleteLeague(){if(!confirm(`Delete ${L.name} and all its games?`))return;try{await api(`games?league_id=eq.${L.id}`,{method:'DELETE'}).catch(()=>{});await api(`leagues?id=eq.${L.id}`,{method:'DELETE'});toast('League deleted');loadLobby()}catch(e){toast(e.message)}}
 
@@ -1578,9 +1585,9 @@ const incoming=()=>friendsRows.filter(f=>f.status==='pending'&&f.b===MY());
 const outgoing=()=>friendsRows.filter(f=>f.status==='pending'&&f.a===MY());
 async function addFriend(id){const theirs=incoming().find(f=>f.a===id);
   try{if(theirs)await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});
-    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}
+    else await api('friends',{method:'POST',body:JSON.stringify({a:MY(),b:id})});toast(theirs?`You and ${pn(id)} are friends`:`Friend request sent to ${pn(id)}`);nudge([id],{what:'friends'});pushTo({to:id,kind:theirs?'friend_accept':'friend_request'})}catch(e){toast(e.message)}
   await loadFriends();render()}
-async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
+async function acceptFriend(id){try{await api(`friends?a=eq.${id}&b=eq.${MY()}`,{method:'PATCH',body:JSON.stringify({status:'accepted'})});toast(`You and ${pn(id)} are friends`);nudge([id],{what:'friends'});pushTo({to:id,kind:'friend_accept'})}catch(e){toast(e.message)}await loadFriends();render()}
 async function removeFriend(id){try{await api(`friends?or=(and(a.eq.${MY()},b.eq.${id}),and(a.eq.${id},b.eq.${MY()}))`,{method:'DELETE'});nudge([id],{what:'friends'})}catch(e){toast(e.message)}await loadFriends();render()}
 
 /* ---------- list rows ---------- */
@@ -1767,13 +1774,37 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveConnec
 setInterval(liveConnect,10e3);liveConnect();
 const _keep=keep;keep=function(d){_keep(d);setTimeout(liveConnect,100)};
 
+/* ---------- Games tab: filter chips (Your turn / Waiting / Challenges / Finished) ---------- */
+let gfilter='turn';
+gamesV=function(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act.filter(g=>g.turn===me||!g.state),theirs=act.filter(g=>g.turn!==me&&g.state),
+  inc=list.filter(g=>g.status==='pending'&&g.created_by!==me),out=list.filter(g=>g.status==='pending'&&g.created_by===me),done=list.filter(g=>g.status==='over'&&g.state);
+  const chips=[['turn','Your turn',mine.length,mine.length>0],['wait','Waiting',theirs.length,false],['ch','Challenges',inc.length+out.length,inc.length>0],['done','Finished',done.length,false]];
+  if(!['turn','wait','ch','done'].includes(gfilter))gfilter='turn';
+  let h=heroGames();
+  const notifOn=typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted';
+  if(!notifOn)h+=`<div class="tip">${!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)?'To get turn notifications, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.':'Get a notification when it’s your turn.'} ${isStandalone()||!/iPhone|iPad/.test(navigator.userAgent)?'<button class="link" data-o="push">Turn on</button>':''}</div>`;
+  h+=`<div class="chips" role="tablist">${chips.map(([k,l,n,hot])=>`<button role="tab" data-n="gf" data-v="${k}" aria-selected="${gfilter===k}" class="${hot?'hot':''}">${l}<b>${n}</b></button>`).join('')}</div>`;
+  const empty=t=>`<p class="empty">${t}</p>`;
+  if(gfilter==='turn')h+=mine.length?`<ul class="list">${mine.map(gameRow).join('')}</ul>`:empty('Nothing waiting on you.');
+  if(gfilter==='wait')h+=theirs.length?`<ul class="list">${theirs.map(gameRow).join('')}</ul>`:empty('No games waiting on your opponents.');
+  if(gfilter==='ch'){
+    h+=`<h3 class="sh">Sent to you</h3>`+(inc.length?inc.map(g=>`<div class="card ch-in"><div class="who">${av(g.created_by)}<span><b>${esc(pn(g.created_by))}</b><small>${g.settings.N||5} possessions · you're ${g.p1===me?'home':'away'} · ${day(new Date(g.created_at).getTime())}</small></span></div>
+      <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
+      <div class="two"><button class="bad" data-o="decline" data-v="${g.id}">Decline</button><button class="pri" data-o="accept" data-v="${g.id}">Accept</button></div></div>`).join(''):empty('No challenges waiting for your answer.'));
+    h+=`<h3 class="sh">You sent</h3>`+(out.length?`<ul class="list">${out.map(g=>{const o=g.p0===me?g.p1:g.p0,s=lastSeen(o);return `<li><div class="lr">${av(o)}<span>${esc(pn(o))}<small>${g.settings.N||5} possessions · sent ${day(new Date(g.created_at).getTime())} · <i class="dot${s.on?' on':''}"></i>${s.on?'online now':s.txt.toLowerCase()}</small></span><button class="ghost sm" data-o="cancelCh" data-v="${g.id}">Cancel</button></div></li>`}).join('')}</ul>`:empty('No challenges out. Tap New challenge to send one.'))}
+  if(gfilter==='done')h+=done.length?`<ul class="list">${done.slice(0,60).map(gameRow).join('')}</ul>`:empty('No finished games yet.');
+  return h};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n=gf]');if(!b)return;gfilter=b.dataset.v;render()},true);
+// After sending a challenge, show it under Challenges.
+const _send=sendChallenge;sendChallenge=async function(){gfilter='ch';return _send()};
+
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{const q=new URLSearchParams(location.search);
   if(!ses){view='login';render();return}
   try{players=await api('profiles?select=id,username,display&order=display')}catch(e){}
   if(!ses){render();return}
-  if(q.get('game'))await openGame(q.get('game'));else await loadLobby()})();
+  if(q.get('game'))await openGame(q.get('game'));else if(q.get('league'))await openLeague(q.get('league'));else if(q.get('tab')==='friends'){await loadLobby();goTab('friends')}else await loadLobby()})();
 // Read-only handle for automated tests.
 window.__fd={get G(){return G},get S(){return S},get busy(){return busy},myTurn,openGame,loadLobby};
 
