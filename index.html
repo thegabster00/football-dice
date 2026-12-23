@@ -32,8 +32,8 @@ body{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 input{-webkit-user-select:text;user-select:text}
 .g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"c c" "l r" "t t";gap:12px}
 .g3>.ctr{grid-area:c}.g3>.tl{grid-area:t}.side.l{grid-area:l}.side.r{grid-area:r}
-.side{background:var(--panel);border-radius:14px;padding:12px;border-top:4px solid transparent;align-self:start}.side.on{border-top-color:var(--yel)}
-.side h3{margin:0 0 10px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}.side h3 small{font-size:14px;color:var(--mut)}
+.side{position:relative;background:var(--panel);border-radius:14px;padding:12px;border-top:4px solid transparent;align-self:start}.side.on{border-top-color:var(--yel)}
+.side h3{margin:0 0 10px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.side h3 small{font-size:14px;color:var(--mut)}
 .side button{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:54px;margin-bottom:8px;text-align:left;line-height:1.15}.side button small{font:500 14px Barlow,sans-serif;opacity:.85}
 .side button.flag:not(:disabled){background:#c9a400;color:#14200f}
 .side .mut{margin:0;font-size:15px}
@@ -134,15 +134,24 @@ td.w{color:var(--yel);font-weight:600}
 .wxb{display:block;margin:6px auto 0;min-height:32px;padding:2px 10px;font-size:14px;background:#0d2216;color:var(--mut)}
 .tp{display:flex;align-items:center;gap:10px;margin-top:8px}.tp select{flex:1}.tp button{flex:none}.tp .lg{font-size:18px}
 tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;padding-top:16px}
-.side h3 span{display:inline-flex;align-items:center}
-#wxbg{position:fixed;inset:0;z-index:0;pointer-events:none}#wxbg svg{display:block}
+.side h3 span{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+#wxbg{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;overflow:hidden}#wxfix{position:fixed;inset:0;z-index:0;pointer-events:none}#wxbg svg,#wxfix svg{display:block}
 .wrap{position:relative;z-index:1}
 .g3>.ctr{background:var(--bg);border-radius:12px}.tl .ghost{background:var(--bg)}
 .sb,.chart{position:relative}
-[data-wx=snow] .sb::before,[data-wx=snow] .side::before,[data-wx=snow] .chart::before{content:"";position:absolute;top:-5px;height:11px;border-radius:8px;pointer-events:none;z-index:1;
+[data-wx=snow] .sb::before,[data-wx=snow] .side::before,[data-wx=snow] .chart::before{content:"";position:absolute;top:-4px;height:11px;border-radius:8px;pointer-events:none;z-index:1;
   background:radial-gradient(14px 8px at 18% 100%,#eef4f8 95%,transparent),radial-gradient(22px 9px at 52% 100%,#eef4f8 95%,transparent),radial-gradient(12px 7px at 84% 100%,#eef4f8 95%,transparent),linear-gradient(#eef4f8,#eef4f8) bottom/100% 5px no-repeat;opacity:.85}
 [data-wx=snow] .sb::before{left:6%;right:38%}[data-wx=snow] .chart::before{left:44%;right:4%}[data-wx=snow] .side::before{left:10%;right:22%}
 [data-wx=snow] .side.r::before{left:26%;right:8%}
+.dice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.dice-card{background:var(--panel);border-radius:12px;padding:12px}.dice-card h4{margin:0 0 4px;display:flex;align-items:center;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase}
+.dice-card p{margin:8px 0 4px;font-size:14px}
+.bars{display:flex;gap:2px;height:120px;align-items:flex-end;padding-bottom:20px}
+.bar{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.bar i{display:block;width:100%;max-width:34px;background:var(--yel);border-radius:4px 4px 0 0;min-height:0}
+.bar b{font:600 12px Barlow,sans-serif;color:var(--ink);margin-bottom:2px}
+.bar u{position:absolute;left:50%;transform:translateX(-50%);width:100%;max-width:40px;height:2px;background:#e9efe9;opacity:.75;margin-bottom:0;text-decoration:none}
+.bar span{position:absolute;bottom:-20px;font:600 13px Barlow,sans-serif;color:var(--mut)}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
@@ -161,7 +170,7 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 <header><h1>Football Dice</h1><nav id="nav"></nav></header>
 <main id="app"><p>Loading the scoreboard…</p></main>
 </div>
-<div id="wxbg" aria-hidden="true"></div>
+<div id="wxbg" aria-hidden="true"></div><div id="wxfix" aria-hidden="true"></div>
 <div id="ovl"></div>
 <script>
 {
@@ -189,7 +198,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='14 (Dec 23)';
+const APPV='15 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -205,22 +214,27 @@ const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
 const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
 const save=()=>{ls.set('fd.game',S);ls.set('fd.chart',C)};
 function log(t,team,k){S.log.push({t,team,k:k||''})}
+// Dice log: every roll entered, by the team that rolled it. w = white die (1-6), g = green dice (1-12), sq = chart squares.
+const DZ=()=>({w:[0,0,0,0,0,0],g:[0,0,0,0,0,0,0,0,0,0,0,0],sq:{}});
+function dz(t,w,g,sq){S.dice=S.dice||[DZ(),DZ()];const d=S.dice[t];if(w)d.w[w-1]++;if(g)d.g[g-1]++;if(sq)d.sq[sq]=(d.sq[sq]||0)+1}
 function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party()}
 function party(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas'),x=c.getContext('2d'),r=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.className='cf';c.width=W*r;c.height=H*r;x.scale(r,r);document.body.append(c);
-  const cols=['#f3e13b','#ff5b3d','#ffffff','#7be07f','#8b4513'],R=Math.random;
-  // Pieces start above the top edge at staggered heights so they rain down for a few seconds.
-  const P=Array.from({length:180},(_,i)=>({x:R()*W,y:-20-R()*H*.9,vy:2+R()*2.5,sw:R()*6,ss:.03+R()*.05,amp:.6+R()*1.4,w:6+R()*6,h:8+R()*8,a:R()*6,va:(R()-.5)*.2,c:cols[i%cols.length]}));
+  const cols=['#f3e13b','#ff5b3d','#ffffff','#7be07f','#8b4513'],R=Math.random,P=[];let n=0;
+  const add=()=>P.push({x:R()*W,y:-20-R()*30,vy:3+R()*2.5,sw:R()*6,ss:.03+R()*.05,amp:.6+R()*1.4,w:6+R()*6,h:8+R()*8,a:R()*6,va:(R()-.5)*.2,c:cols[n++%cols.length]});
   const t0=performance.now();
-  (function f(t){x.clearRect(0,0,W,H);for(const p of P){p.y+=p.vy;p.sw+=p.ss;p.x+=Math.sin(p.sw)*p.amp;p.a+=p.va;if(p.y>H+20)continue;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*2)));x.restore()}
-    if(t-t0<4000)requestAnimationFrame(f);else c.remove()})(t0)}
+  // New pieces keep coming from the top for 2.5 seconds; after that none are added and the rest fall off the bottom.
+  (function f(t){x.clearRect(0,0,W,H);
+    if(t-t0<2500)for(let i=0;i<4;i++)add();
+    let live=0;for(const p of P){if(p.y>H+20)continue;live++;p.y+=p.vy;p.sw+=p.ss;p.x+=Math.sin(p.sw)*p.amp;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*2)));x.restore()}
+    if(t-t0<2500||live)requestAnimationFrame(f);else c.remove()})(t0)}
 /* ---------- game history ---------- */
 let H=ls.get('fd.history');if(!Array.isArray(H))H=[];
 const key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
 // A finished game is saved once; undoing past the final whistle takes it back out.
 function syncHist(){if(!S||!S.gid)return;const i=H.findIndex(g=>g.id===S.gid);
-  if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),nfl:S.nfl||null,wx:S.wx||null,score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice()};
+  if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),nfl:S.nfl||null,dice:S.dice?JSON.parse(JSON.stringify(S.dice)):null,wx:S.wx||null,score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice()};
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('fd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('fd.history',H)}}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
@@ -320,34 +334,35 @@ function ret(full){
 const A={
   cell(r,c){
     const v=C.p[r][c];if(v===''){edit(r,c,true);return}
-    if(S.phase==='kret'||S.phase==='pret'){act(()=>ret(v));return}
+    const sq=(r+1)+'-'+(c+1);
+    if(S.phase==='kret'||S.phase==='pret'){act(()=>{dz(1-S.off,r+1,c+1,sq);ret(v)});return}
     if(S.phase!=='play')return;
-    if(S.hold){act(()=>{S.hold.v=v;S.phase='holdrr'});return}
-    act(()=>{S.rr=snap();scrim(v)})},
+    if(S.hold){act(()=>{dz(S.off,r+1,c+1,sq);S.hold.v=v;S.phase='holdrr'});return}
+    act(()=>{S.rr=snap();dz(S.off,r+1,c+1,sq);scrim(v)})},
   free(c){
     if(c===11){toast('Rolled 12: reroll the free kick');return}
     const v=+C.k[c];if(!(v>0)){edit(-1,c,false);return}
-    act(()=>{const k=S.off,r=1-k,land=20+v;
+    act(()=>{dz(S.off,0,c+1);const k=S.off,r=1-k,land=20+v;
       if(land>=100){log(`${S.names[k]} free kick ${v} yds: touchback`,k);startPoss(r,25)}
       else{S.spot=100-land;S.kind='free';S.phase='pret';log(`${S.names[k]} free kick ${v} yds to ${S.names[r]} ${yl(S.spot)}`,k)}})},
   kick(c){
     if(c===11){toast('Rolled 12: the ball fell off the tee. Reroll!');return}
     const v=+C.k[c];if(!(v>0)){edit(-1,c,false);return}
-    act(()=>{S.rr=null;const k=S.off,r=1-k,land=50+v;
+    act(()=>{dz(S.off,0,c+1);S.rr=null;const k=S.off,r=1-k,land=50+v;
       if(land>=100){log(`${S.names[k]} kick off ${v} yds: touchback`,k);startPoss(r,25)}
       else{S.spot=100-land;S.kind='ko';S.phase='kret';log(`${S.names[k]} kick off ${v} yds to ${S.names[r]} ${yl(S.spot)}`,k)}})},
   punt(c){
     const v=C.k[c];if(v===''){edit(-1,c,false);return}
-    act(()=>{const o=S.off,r=1-o,s=S.st[o],p=S.pos;S.rr=null;s.pu++;
+    act(()=>{dz(S.off,0,c+1);const o=S.off,r=1-o,s=S.st[o],p=S.pos;S.rr=null;s.pu++;
       if(v==='BLK'){log(`${S.names[o]} punt from ${yl(p)}: BLOCKED`,o,'bad');if(endPoss(o))return;S.off=o;S.spot=100-p;S.kind='blk';S.phase='pret';return}
       const n=+v,land=p+n;s.puy+=n;
       if(land>=100){log(`${S.names[o]} punt ${n} yds: touchback`,o);if(endPoss(o))return;startPoss(r,20);return}
       log(`${S.names[o]} punt ${n} yds to ${S.names[r]} ${yl(100-land)}`,o);if(endPoss(o))return;S.off=o;S.spot=100-land;S.kind='punt';S.phase='pret'})},
-  fg(n){act(()=>{const o=S.off,s=S.st[o],y=100-S.pos,need=fgNeed(y);s.fga++;S.rr=null;S.tos=false;
+  fg(n){act(()=>{dz(S.off,n);const o=S.off,s=S.st[o],y=100-S.pos,need=fgNeed(y);s.fga++;S.rr=null;S.tos=false;
     if(n>=need){s.fgm++;S.score[o]+=3;log(`Field goal from ${yl(S.pos)}: GOOD (rolled ${n})`,o,'score');afterScore(o)}
     else{log(`Field goal from ${yl(S.pos)}: MISSED (rolled ${n}, needed ${need}+)`,o,'bad');if(endPoss(o))return;startPoss(1-o,100-S.pos)}})},
-  xp(n){act(()=>{const o=S.off,s=S.st[o];s.xpa++;if(n>=2){s.xpm++;S.score[o]++;log(`Extra point GOOD`,o,'score')}else log(`Extra point MISSED`,o,'bad');afterScore(o)})},
-  tp(n){act(()=>{const o=S.off,s=S.st[o];s.tpa++;if(n%2===0){s.tpm++;S.score[o]+=2;log(`Two-point try GOOD`,o,'score')}else log(`Two-point try NO GOOD`,o,'bad');afterScore(o)})},
+  xp(n){act(()=>{dz(S.off,n);const o=S.off,s=S.st[o];s.xpa++;if(n>=2){s.xpm++;S.score[o]++;log(`Extra point GOOD`,o,'score')}else log(`Extra point MISSED`,o,'bad');afterScore(o)})},
+  tp(n){act(()=>{dz(S.off,n);const o=S.off,s=S.st[o];s.tpa++;if(n%2===0){s.tpm++;S.score[o]+=2;log(`Two-point try GOOD`,o,'score')}else log(`Two-point try NO GOOD`,o,'bad');afterScore(o)})},
   go(ph){act(()=>{S.phase=ph})},
   fair(){act(()=>{const r=1-S.off;log(`${S.names[r]} fair catch: ball at own 25`,r);startPoss(r,25)})},
   take(){act(()=>{const r=1-S.off;log(`${S.names[r]} take over at ${yl(S.spot)}`,r);startPoss(r,S.spot)})},
@@ -382,7 +397,7 @@ const A={
       gain(0,pre,` (Hail Mary incomplete, rolled ${n})`)}})},
   chal(){act(()=>{S.chPrev=S.phase;S.phase='chal'})},
   chalBack(){act(()=>{S.phase=S.chPrev||'play';S.chPrev=null})},
-  chalRoll(n){act(()=>{const c=1-S.off,what=(S.log[S.rr.log.length]||{}).t||'the last play';
+  chalRoll(n){act(()=>{dz(1-S.off,n);const c=1-S.off,what=(S.log[S.rr.log.length]||{}).t||'the last play';
     if(n>=5){const clock=S.clock;S=S.rr;S.clock=clock;S.rr=null;S.flag[c]--;S.st[c].cha=(S.st[c].cha||0)+1;S.st[c].chw=(S.st[c].chw||0)+1;
       log(`${S.names[c]} challenge, rolled ${n}: OVERTURNED (${what}). ${S.names[S.off]} replay ${sit()}`,c,'score');return}
     S.flag[c]--;S.to[c]--;S.st[c].tou++;S.st[c].cha=(S.st[c].cha||0)+1;S.phase=S.chPrev||'play';S.chPrev=null;
@@ -595,6 +610,20 @@ function stats(g=S){
   return `<div class="scroll"><table>${head}<tbody>${rows.map(([l,fn,b])=>{const a=fn(0),c=fn(1);const w=b&&a!==c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>
   <h3>Advanced</h3><div class="scroll"><table>${head}<tbody>${adv.map(([l,fn])=>`<tr><td>${l}</td><td>${fn(0)}</td><td>${fn(1)}</td></tr>`).join('')}</tbody></table></div>
   <p class="mut">Success rate: plays that gain 40% of the yards needed on 1st down, 60% on 2nd, or all of them on 3rd and 4th. A red-zone trip is a possession with a snap inside the opponent's 20.</p>`}
+// Dice view: how often each number came up for one team, against what fair dice would give.
+function bars(arr,lab,exp){const tot=arr.reduce((a,b)=>a+b,0),mx=Math.max(1,...arr,...(tot&&exp?arr.map((_,i)=>tot*exp(i)):[0]));
+  return `<div class="bars" role="table" aria-label="${lab}">${arr.map((v,i)=>{const e=exp?tot*exp(i):0;
+    return `<div class="bar" role="row" title="${lab} ${i+1}: ${v} time${v===1?'':'s'}${tot&&exp?`, fair dice about ${e.toFixed(1)}`:''}"><b role="cell">${v||''}</b><i style="height:${100*v/mx}%"></i>${tot&&exp?`<u style="bottom:${100*e/mx}%"></u>`:''}<span role="cell">${i+1}</span></div>`}).join('')}</div>`}
+const G1=i=>1/6;
+function diceBlock(d,title){if(!d)return '';const wt=d.w.reduce((a,b)=>a+b,0),gt=d.g.reduce((a,b)=>a+b,0);if(!wt&&!gt)return '';
+  const avg=wt?(d.w.reduce((a,v,i)=>a+v*(i+1),0)/wt).toFixed(2):'–',hot=Object.entries(d.sq).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const big=d.w.indexOf(Math.max(...d.w))+1,gb=d.g.indexOf(Math.max(...d.g))+1;
+  return `<div class="dice-card"><h4>${title}</h4>
+  ${wt?`<p class="mut">White die: ${wt} roll${wt===1?'':'s'}, average <b>${avg}</b> (a fair die averages 3.50) · most often a <b>${big}</b></p>${bars(d.w,'White die',G1)}`:''}
+  ${gt?`<p class="mut">Green dice (chart column or kick): ${gt} roll${gt===1?'':'s'} · most often <b>${gb}</b></p>${bars(d.g,'Green dice',null)}`:''}
+  ${hot.length?`<p class="mut">Most-hit squares: ${hot.map(([k,v])=>{const [r,c]=k.split('-');return `White ${r} · Green ${c} <b>×${v}</b> (${esc(lab(C.p[r-1][c-1])||'')})`}).join(' · ')}</p>`:''}</div>`}
+function diceSec(dice,names,nfl){if(!dice)return '';const h=[0,1].map(t=>diceBlock(dice[t],`${logo(nfl&&nfl[t])} ${esc(names[t])}`)).join('');
+  return h?`<h3>Dice</h3><div class="dice-grid">${h}</div><p class="mut">Bars are how often each number came up; on the white die, the thin line is what a fair die would average over that many rolls.</p>`:''}
 function logv(){if(!S.log.length)return '<p>No plays yet.</p>';return `<ul class="log">${S.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
@@ -611,7 +640,8 @@ function totals(){const m={};
   for(const g of games())for(const t of [0,1]){const k=key(g.names[t]);
     const a=m[k]||(m[k]={name:g.names[t],gp:0,w:0,l:0,pts:0,opp:0,poss:0,lng:0,st:ST(),games:[]});
     a.sp=a.sp||{};a.sp[g.names[t]]=(a.sp[g.names[t]]||0)+1;
-    if(a.nfl===undefined)a.nfl=g.nfl?g.nfl[t]:'';a.take=(a.take||0)+(g.st[1-t].tov||0);
+    if(a.nfl===undefined)a.nfl=g.nfl?g.nfl[t]:'';
+    if(g.dice&&g.dice[t]){const d=a.dice||(a.dice={w:Array(6).fill(0),g:Array(12).fill(0),sq:{}}),x=g.dice[t];x.w.forEach((v,i)=>d.w[i]+=v);x.g.forEach((v,i)=>d.g[i]+=v);for(const q in x.sq)d.sq[q]=(d.sq[q]||0)+x.sq[q]}a.take=(a.take||0)+(g.st[1-t].tov||0);
     a.gp++;g.win===t?a.w++:a.l++;a.pts+=g.score[t];a.opp+=g.score[1-t];a.poss+=g.poss[t];a.games.push([g,t]);
     for(const f in a.st)if(f==='lng')a.lng=Math.max(a.lng,g.st[t].lng||0);else a.st[f]+=g.st[t][f]||0}
   // Show the spelling used most often (games are newest first, so ties go to the latest).
@@ -643,9 +673,10 @@ function detail(a){const s=a.st,n=a.gp,ga=a.st.tov+a.st.dn;
   <tr><td>Turnover margin</td><td>${(a.take-s.tov)>0?'+':''}${a.take-s.tov}</td><td>${pg(a.take-s.tov,n)}</td></tr>
   <tr><td>Negative plays</td><td>${s.neg}</td><td>${pg(s.neg,n)}</td></tr>
   <tr><td>Kick return average</td><td>${pg(s.ret,s.rn)}</td><td></td></tr><tr><td>Games played</td><td>${n}</td><td></td></tr></tbody></table></div>
+  ${a.dice?`<h3>Dice, all games</h3>${diceBlock(a.dice,'')}`:''}
   <h3>Games</h3><ul class="gl">${a.games.map(([g,t])=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)} · ${g.win===t?'W':'L'}</span><b>${g.score[t]}–${g.score[1-t]} vs ${esc(g.names[1-t])}</b></button></li>`).join('')}</ul></section>`}
 function showGame(id){const g=H.find(x=>x.id===id);if(!g)return;
-  ovl.innerHTML=`<div class="ov"><div class="mod wide" role="dialog" aria-labelledby="gh"><h3 id="gh">${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</h3><p class="mut">${day(g.at)} · ${g.N} possessions each${g.ot?' · overtime':''}</p>${stats(g)}
+  ovl.innerHTML=`<div class="ov"><div class="mod wide" role="dialog" aria-labelledby="gh"><h3 id="gh">${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</h3><p class="mut">${day(g.at)} · ${g.N} possessions each${g.ot?' · overtime':''}</p>${stats(g)}${diceSec(g.dice,g.names,g.nfl)}
   <details><summary>Play by play</summary><ul class="log">${g.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':esc(g.names[e.team])}</span><span>${esc(e.t)}</span></li>`).join('')}</ul></details>
   <div class="row"><button class="ghost" data-a="close">Close</button><button class="bad" data-a="delAsk" data-v="${g.id}">Delete this game</button></div></div></div>`}
 let draft={};
@@ -672,7 +703,7 @@ function render(){
   const top=`<section class="sb">${team(0)}<div class="mid"><button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small><button class="wxb" data-a="wx" aria-label="Weather: ${WX[S.wx||'clear']}. Tap to change">${WX[S.wx||'clear']}</button><button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button></div>${team(1)}</section>`;
   const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
   if(tab!=='game')wxPaint();
-  if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+tools;return}
+  if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl)+tools;return}
   if(tab==='log'){app.innerHTML=top+'<h3>Play by play</h3>'+logv()+tools;return}
   app.innerHTML=`<div class="g3"><div class="ctr">${top+field()+panel()}</div>${side(0)}${side(1)}<div class="tl">${tools}</div></div>`;
   wxPaint();
@@ -691,7 +722,7 @@ document.addEventListener('change',e=>{
   if(!S&&/^(t0|t1|first|wx)$/.test(e.target.id)){draft[e.target.id]=e.target.value;if(e.target.id[0]==='t'){const s=document.getElementById('lp'+e.target.id[1]);if(s)s.innerHTML=logo(e.target.value,'big')}}
   if(e.target.id==='yr'){yr=e.target.value;who=null;render()}
   if(e.target.id==='imp'&&e.target.files[0]){e.target.files[0].text().then(t=>{const d=JSON.parse(t),add=(d.history||[]).filter(g=>g&&g.id&&g.names&&g.st&&!H.some(x=>x.id===g.id));H=H.concat(add);ls.set('fd.history',H);render();toast(`Restored ${add.length} game${add.length===1?'':'s'}`)}).catch(()=>toast('That file isn’t a Football Dice backup'))}});
-addEventListener('load',e=>{const i=e.target;if(i.dataset&&i.dataset.lg){LOK.add(i.dataset.lg);i.parentNode.classList.add('ok')}},true);
+document.addEventListener('load',e=>{const i=e.target;if(i.dataset&&i.dataset.lg){LOK.add(i.dataset.lg);i.parentNode.classList.add('ok')}},true);
 addEventListener('error',e=>{const i=e.target;if(i.dataset&&i.dataset.lg){LBAD.add(i.dataset.lg);i.remove()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='edn')A.esave();if(e.key==='Escape')A.close()});
 // Weather: rain, snow or wind blowing across the field strip. Visual only; skipped when the device asks for reduced motion.
@@ -711,27 +742,38 @@ function wxLoop(){
   else{x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();for(const p of wxP){p.x-=p.v;if(p.x+p.l<0){p.x=W+Math.random()*60;p.y=Math.random()*H}x.moveTo(p.x,p.y);x.quadraticCurveTo(p.x+p.l/2,p.y-3,p.x+p.l,p.y)}x.stroke()}
   requestAnimationFrame(wxLoop)}
 requestAnimationFrame(wxLoop);
-// Small, still weather details around the rest of the screen, behind everything: puddles, snow patches, leaves or haze.
-// Placed from the game's id so they stay put for the whole game.
+// Small, still weather details in the open space around the board: puddles, snow patches or leaves.
+// They sit on the page (so they scroll with it), never behind the board, side columns or buttons,
+// and are placed from the game's id so they stay put. The bottom snow drift and fog haze stay on the screen edges.
 let wxKey='';
 function wxPaint(){
-  const k=S&&tab==='game'?S.wx||'clear':'',W=innerWidth,H=innerHeight,key=k+W+'x'+H+(S&&S.gid);
+  const k=S&&tab==='game'?S.wx||'clear':'',W=document.documentElement.clientWidth,VH=innerHeight;
   document.body.dataset.wx=k;
+  const wr=document.querySelector('.wrap'),DH=Math.max(VH,wr.offsetTop+wr.offsetHeight);
+  const boxes=[...document.querySelectorAll('header,.g3>*')].map(e=>{const b=e.getBoundingClientRect();return [b.left-14,b.top+scrollY-14,b.right+14,b.bottom+scrollY+14]}).filter(b=>b[2]>b[0]);
+  const key=[k,W,VH,DH,S&&S.gid,boxes.map(b=>b.map(Math.round).join()).join('|')].join('/');
   if(key===wxKey)return;wxKey=key;
-  const bg=document.getElementById('wxbg');if(!k||k==='clear'){bg.innerHTML='';return}
+  const bg=document.getElementById('wxbg'),fx=document.getElementById('wxfix');
+  if(!k||k==='clear'){bg.innerHTML='';fx.innerHTML='';return}
   let a=0;for(const ch of String(S.gid)+k)a=(a*31+ch.charCodeAt(0))|0;
   const R=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  let s='';
-  if(k==='rain')for(let i=0;i<7;i++){const x=R()*W,y=H*.15+R()*H*.85,rx=28+R()*55,ry=rx*(.18+R()*.1);
+  // Find a spot whose whole footprint (half-width hw, half-height hh) is clear of the content and on the page.
+  const free=(hw,hh)=>{for(let i=0;i<80;i++){const x=hw+4+R()*(W-2*hw-8),y=hh+4+R()*(DH-2*hh-40);
+    if(!boxes.some(b=>x+hw>b[0]&&x-hw<b[2]&&y+hh>b[1]&&y-hh<b[3]))return [x,y]}return null};
+  let s='',f='';
+  if(k==='rain')for(let i=0;i<7;i++){const rx=22+R()*40,ry=rx*(.18+R()*.1),p=free(rx,ry);if(!p)continue;const [x,y]=p;
     s+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#pd)" stroke="rgba(200,225,255,.22)"/><ellipse cx="${x-rx*.3}" cy="${y-ry*.3}" rx="${rx*.35}" ry="${ry*.25}" fill="rgba(230,242,255,.12)"/>`;
     if(R()<.6)s+=`<ellipse cx="${x+rx*.2}" cy="${y}" rx="${rx*.25}" ry="${ry*.35}" fill="none" stroke="rgba(220,236,255,.18)"/>`}
-  if(k==='snow'){for(let i=0;i<6;i++){const x=R()*W,y=H*.1+R()*H*.85,n=3+Math.floor(R()*4);
-      for(let j=0;j<n;j++)s+=`<ellipse cx="${x+(R()-.5)*60}" cy="${y+(R()-.5)*14}" rx="${8+R()*16}" ry="${4+R()*6}" fill="rgba(242,247,251,.85)"/>`}
-    let d=`M0 ${H}`;for(let x=0;x<=W+60;x+=60)d+=` Q${x+30} ${H-8-R()*12} ${x+60} ${H-3-R()*5}`;s+=`<path d="${d} L${W+60} ${H} Z" fill="rgba(242,247,251,.85)"/>`}
-  if(k==='wind')for(let i=0;i<16;i++){const x=R()*W,y=R()*H,r=R()*360,c=['#a0522d','#c8742c','#8a6d2a','#b5651d'][i%4];
-    s+=`<path transform="translate(${x} ${y}) rotate(${r}) scale(${.8+R()*.6})" d="M0 0 C6 -8 16 -8 22 0 C16 8 6 8 0 0 Z M0 0 L-6 2" fill="${c}" stroke="${c}" opacity=".55"/>`}
-  if(k==='fog')s+=`<rect width="${W}" height="${H}" fill="url(#fg)"/><ellipse cx="${W*.15}" cy="${H*.85}" rx="${W*.3}" ry="${H*.12}" fill="rgba(220,230,226,.07)"/><ellipse cx="${W*.85}" cy="${H*.2}" rx="${W*.25}" ry="${H*.1}" fill="rgba(220,230,226,.06)"/>`;
-  bg.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="pd"><stop offset="0" stop-color="rgba(120,160,205,.26)"/><stop offset="1" stop-color="rgba(120,160,205,.08)"/></radialGradient><radialGradient id="fg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="rgba(220,230,226,0)"/><stop offset="1" stop-color="rgba(220,230,226,.16)"/></radialGradient></defs>${s}</svg>`}
+  if(k==='snow'){for(let i=0;i<6;i++){const p=free(40,14);if(!p)continue;const [x,y]=p,n=3+Math.floor(R()*3);
+      for(let j=0;j<n;j++)s+=`<ellipse cx="${x+(R()-.5)*44}" cy="${y+(R()-.5)*8}" rx="${7+R()*10}" ry="${3+R()*4}" fill="rgba(242,247,251,.85)"/>`}
+    let d=`M0 ${VH}`;for(let x=0;x<=W+60;x+=60)d+=` Q${x+30} ${VH-8-R()*12} ${x+60} ${VH-3-R()*5}`;f+=`<path d="${d} L${W+60} ${VH} Z" fill="rgba(242,247,251,.85)"/>`}
+  if(k==='wind')for(let i=0;i<14;i++){const p=free(16,16);if(!p)continue;const [x,y]=p,r=R()*360,c=['#a0522d','#c8742c','#8a6d2a','#b5651d'][i%4];
+    s+=`<path transform="translate(${x-8} ${y}) rotate(${r} 8 0) scale(${.8+R()*.5})" d="M0 0 C6 -8 16 -8 22 0 C16 8 6 8 0 0 Z M0 0 L-6 2" fill="${c}" stroke="${c}" opacity=".55"/>`}
+  if(k==='fog')f+=`<rect width="${W}" height="${VH}" fill="url(#fg)"/>`;
+  const defs=`<defs><radialGradient id="pd"><stop offset="0" stop-color="rgba(120,160,205,.26)"/><stop offset="1" stop-color="rgba(120,160,205,.08)"/></radialGradient><radialGradient id="fg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="rgba(220,230,226,0)"/><stop offset="1" stop-color="rgba(220,230,226,.16)"/></radialGradient></defs>`;
+  bg.style.height=DH+'px';
+  bg.innerHTML=`<svg width="${W}" height="${DH}" viewBox="0 0 ${W} ${DH}">${defs}${s}</svg>`;
+  fx.innerHTML=f?`<svg width="${W}" height="${VH}" viewBox="0 0 ${W} ${VH}">${defs}${f}</svg>`:''}
 addEventListener('resize',()=>wxPaint());
 function boot(d){const g=d&&d.S!==undefined?d:null;if(g){S=g.S;tab=g.tab||'game';if(g.C)C=g.C}else{S=ls.get('fd.game')}render()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
