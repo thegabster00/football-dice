@@ -115,3 +115,6 @@ body.app .chips button{flex:none;display:flex;align-items:center;gap:6px;min-hei
 .chips b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--soft);color:var(--mut);font:700 12px/20px Barlow,sans-serif;text-align:center}
 body.app .chips button.hot b{background:#d9472f;color:#fff}
 body.app .chips button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}body.app .chips button[aria-selected=true] b{background:rgba(255,255,255,.18);color:#fff}
+.mod.sheet{text-align:center;padding:24px 20px 18px;border-radius:24px}.mod.sheet h3{margin:12px 0 6px;font:700 22px/1.2 Barlow,sans-serif;text-transform:none;color:var(--ink)}
+.mod.sheet p{margin:0 0 18px;font-size:15px;line-height:1.45}.mod.sheet button{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:14px;font-size:18px}
+.mod.sheet .bell{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#fff4b8;color:#7a6400}

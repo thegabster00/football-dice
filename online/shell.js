@@ -239,3 +239,17 @@ gamesV=function(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act
 document.addEventListener('click',e=>{const b=e.target.closest('[data-n=gf]');if(!b)return;gfilter=b.dataset.v;render()},true);
 // After sending a challenge, show it under Challenges.
 const _send=sendChallenge;sendChallenge=async function(){gfilter='ch';return _send()};
+
+/* ---------- one-time notifications prompt ----------
+   iOS only shows its Allow prompt after a tap, so on first launch (after sign-in) the app asks with its own pop-up;
+   "Turn on" then triggers the system prompt. Asked once per install, whatever the answer. */
+function maybeAskPush(){
+  if(!ses||ls.get('fdo.asked')||document.getElementById('pushask'))return;
+  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)||!('PushManager' in window))return; // iPhone in Safari: only once added to the Home Screen
+  if(Notification.permission!=='default'){ls.set('fdo.asked',1);return}
+  ovl.innerHTML=`<div class="ov" id="pushask"><div class="mod sheet" role="dialog" aria-labelledby="pah"><div class="bell">${svg('bell',30)}</div>
+    <h3 id="pah">Get notified when it’s your turn</h3><p class="mut">We’ll let you know when a friend finishes their possession, challenges you, sends a friend request, or when your league moves on. Nothing else.</p>
+    <button class="pri" data-n="pa-yes">Turn on notifications</button><button class="ghost" data-n="pa-no">Not now</button></div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=pa-yes],[data-n=pa-no]');if(!b)return;ls.set('fdo.asked',1);ovl.innerHTML='';
+  if(b.dataset.n==='pa-yes')await enablePush();else toast('You can turn them on any time from the Me tab')},true);
+const _ll2=loadLobby;loadLobby=async function(){await _ll2();setTimeout(maybeAskPush,600)};
