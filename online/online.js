@@ -244,8 +244,24 @@ async function sendChallenge(){if(acting)return;const v=id=>document.getElementB
   try{return await sendChallenge0(opp,v)}finally{acting=false}}
 async function sendChallenge0(opp,v){
   const home=v('chome')==='me',cust=[0,1,2].map(i=>v('cc'+i)),nfl={};nfl[MY()]=v('cteam');
-  const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl}};
+  const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl,toss:v('ctoss')}};
   try{const r=await apiR('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');await loadLobby()}catch(e){toast('Couldn’t send the challenge: '+e.message);render()}}
+function tossSheet(id){const g=list.find(x=>x.id===id);if(!g)return;const me=MY(),ch=g.created_by,cp=(g.settings||{}).toss||'receive';
+  ovl.innerHTML=`<div class="ov" id="tossov"><div class="mod sheet"><div class="coin" id="coin"><i class="h">H</i><i class="t">T</i></div>
+    <h3>Coin toss</h3><p class="mut">${esc(pn(ch))} chose to <b>${cp==='receive'?'receive':'kick off'}</b> if they win. Call it, and pick yours if you win.</p>
+    <div class="seg two-way" id="tpref"><button data-n="tp" data-v="receive" aria-current="true">I'd receive</button><button data-n="tp" data-v="kick" aria-current="false">I'd kick off</button></div>
+    <div class="dgrid"><button class="pri" data-n="call" data-v="heads" data-g="${id}">Heads</button><button class="pri" data-n="call" data-v="tails" data-g="${id}">Tails</button></div>
+    <button class="ghost" data-n="tossx">Back</button></div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=tp],[data-n=call],[data-n=tossx]');if(!b)return;
+  if(b.dataset.n==='tossx'){ovl.innerHTML='';return}
+  if(b.dataset.n==='tp'){document.querySelectorAll('#tpref button').forEach(x=>x.setAttribute('aria-current',x===b));return}
+  if(acting)return;const id=b.dataset.g,call=b.dataset.v,mine=(document.querySelector('#tpref [aria-current=true]')||{}).dataset?.v||'receive';
+  const g=list.find(x=>x.id===id);if(!g)return;const me=g.p0===MY()?0:1,flip=coin()?'heads':'tails';
+  document.querySelectorAll('#tossov button').forEach(x=>x.disabled=true);
+  const c=document.getElementById('coin');if(c&&!window.__fdFast){c.classList.add('spin',flip);await sleep(1700)}
+  const won=flip===call;const h3=document.querySelector('#tossov h3');if(h3)h3.textContent=`${flip[0].toUpperCase()+flip.slice(1)}! ${won?'You win the toss':pn(g.created_by)+' wins the toss'}`;
+  if(!window.__fdFast)await sleep(1100);
+  newState.toss={caller:me,call,pref:{[me]:mine,[1-me]:(g.settings||{}).toss||'receive'}};newState.flip=flip;ovl.innerHTML='';answer(id,true)},true);
 async function answer(id,yes){if(acting)return;acting=true;const team=(document.getElementById('at-'+id)||{}).value||'random';
   working(`[data-o=accept][data-v="${id}"],[data-o=decline][data-v="${id}"]`);const btn=document.querySelector(`[data-o=${yes?'accept':'decline'}][data-v="${id}"]`);if(btn)btn.textContent=yes?'Accepting…':'Declining…';
   try{const g=(await apiR(`games?id=eq.${id}&select=*`))[0];
@@ -264,10 +280,14 @@ const sideId0=(g,t)=>t===0?g.p0:g.p1;
 // A new game from its settings: the chart with its custom squares, NFL teams, weather, and the opening dice roll.
 function newState(g,nfl){const st=g.settings||{};
   const chart={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>chart.p[r][c]=(st.cust||[])[i]||CU_DEF[i]);
-  let a,b;do{a=d6();b=d6()}while(a===b);const first=a>b?0:1;
+  // Coin toss: the caller calls it; the winner's choice (receive or kick) decides who gets the ball first.
+  // toss = {caller: side, call: 'heads'|'tails', pref: {0: 'receive'|'kick', 1: ...}}; with none (league games) it's tossed for both.
+  const t=newState.toss||{caller:1,call:Math.random()<.5?'heads':'tails',pref:{}},flip=newState.flip||(coin()?'heads':'tails');
+  const win=flip===t.call?t.caller:1-t.caller,pref=t.pref[win]||'receive',first=pref==='receive'?win:1-win;newState.toss=null;newState.flip=null;
   const s=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);s.chart=chart;s.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
   s.wx=st.wx==='random'||!st.wx?WXK[Math.floor(Math.random()*WXK.length)]:st.wx;s.seen={};
-  S=s;log(`Opening roll: ${s.names[0]} ${a}, ${s.names[1]} ${b}. ${s.names[first]} receive · weather: ${WX[s.wx]}`,first);return s}
+  S=s;log(`Coin toss: ${s.names[t.caller]} called ${t.call}, it's ${flip}. ${s.names[win]} wins the toss and elects to ${pref==='receive'?'receive':'kick off'} · weather: ${WX[s.wx]}`,win);return s}
+function coin(){const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1}
 async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).nfl);
   for(const p of [G.p0,G.p1])if(!nfl[p]||nfl[p]==='random'){const used=Object.values(nfl);const o=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=o[Math.floor(Math.random()*o.length)]}
   const s=newState(G,nfl);
@@ -317,6 +337,7 @@ function newV(){const me=MY(),opts=players.filter(p=>p.id!==me);
   const cs=i=>`<select class="sel" id="cc${i}">${PRESET.map(([v,l])=>`<option value="${esc(v)}"${v===CU_DEF[i]?' selected':''}>${l}</option>`).join('')}</select>`;
   return `<section class="setup"><h3>Challenge a friend</h3>
   ${opts.length?`<label for="cop">Opponent</label><select id="cop">${opts.map(p=>`<option value="${p.id}">${esc(p.display)}</option>`).join('')}</select>`:'<p class="note">No one else has an account yet. Send your friends the link and have them create one.</p>'}
+  <label for="ctoss">If you win the coin toss</label><select id="ctoss"><option value="receive">Receive the opening kickoff</option><option value="kick">Kick off</option></select>
   <label for="chome">You are</label><select id="chome"><option value="me">Home (right side)</option><option value="them">Away (left side)</option></select>
   <label for="cn">Possessions each</label><select id="cn"><option value="5">5</option><option value="10">10</option></select>
   <label for="cteam">Your NFL team</label><select id="cteam"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
@@ -409,7 +430,7 @@ render=function(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||b.disabled)return;let a=b.dataset.o,v=b.dataset.v;
   if(a.startsWith('tab:')){v=a.slice(4);a='tab'}
   if(a==='signin')return signIn(false);if(a==='signup')return signIn(true);
-  if(a==='send')return sendChallenge();if(a==='accept')return answer(v,true);if(a==='decline')return answer(v,false);
+  if(a==='send')return sendChallenge();if(a==='accept')return tossSheet(v);if(a==='decline')return answer(v,false);
   if(a==='cancelCh')return cancelCh(v);if(a==='savePlan')return savePlan();
   if(O[a])O[a](v)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lp'||e.target.id==='lu'))signIn(false)});
