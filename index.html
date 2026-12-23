@@ -132,6 +132,7 @@ td.w{color:var(--yel);font-weight:600}
 .wx-wind::before{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%)}
 #wxc{position:fixed;pointer-events:none;z-index:2;border-radius:10px}
 .wxb{display:block;margin:6px auto 0;min-height:32px;padding:2px 10px;font-size:14px;background:#0d2216;color:var(--mut)}
+.nm-row{display:flex;gap:10px}.nm-row input{flex:1;min-width:0}.nm-row .pk{flex:0 0 auto;max-width:42%}
 .tp{display:flex;align-items:center;gap:10px;margin-top:8px}.tp select{flex:1}.tp button{flex:none}.tp .lg{font-size:18px}
 tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;padding-top:16px}
 .side h3 span{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
@@ -198,7 +199,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='16 (Dec 23)';
+const APPV='17 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -420,6 +421,8 @@ const A={
   reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
   close(){ovl.innerHTML=''},
   n(v){setupN=v;render()},
+  swap(){const g=id=>document.getElementById(id).value;const n0=g('n0'),n1=g('n1'),t0=g('t0'),t1=g('t1');
+    Object.assign(draft,{n0:n1,n1:n0,t0:t1,t1:t0});render()},
   rteam(i){const o=document.getElementById('t'+(1-i)).value,opts=TEAMS.map(t=>t[0]).filter(a=>a!==o),ab=opts[Math.floor(Math.random()*opts.length)],s=document.getElementById('t'+i);
     s.value=ab;draft['t'+i]=ab;document.getElementById('lp'+i).innerHTML=logo(ab,'big')},
   wx(){S.wx=WXK[(WXK.indexOf(S.wx||'clear')+1)%WXK.length];save();render()},
@@ -683,14 +686,19 @@ function showGame(id){const g=H.find(x=>x.id===id);if(!g)return;
   <details><summary>Play by play</summary><ul class="log">${g.log.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':esc(g.names[e.team])}</span><span>${esc(e.t)}</span></li>`).join('')}</ul></details>
   <div class="row"><button class="ghost" data-a="close">Close</button><button class="bad" data-a="delAsk" data-v="${g.id}">Delete this game</button></div></div></div>`}
 let draft={};
+// Names used in past games, most recent spelling of each, for the dropdown beside each name box.
+function pastSel(i){const m={};for(const g of H.slice().sort((a,b)=>b.at-a.at))for(const n of g.names){const k=key(n),e=m[k]||(m[k]={});e[n]=(e[n]||0)+1}
+  const ns=Object.values(m).map(e=>Object.entries(e).sort((x,y)=>y[1]-x[1])[0][0]).sort((a,b)=>a.localeCompare(b));
+  if(!ns.length)return '';
+  return `<select id="pk${i}" class="pk" aria-label="Pick a past name for the ${i?'second':'first'} team"><option value="">Past names</option>${ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`}
 function setup(){
   const lg=H.slice().sort((a,b)=>b.at-a.at)[0],last=lg?lg.names:['Visitor','Home'],lt=lg&&lg.nfl?lg.nfl:['',''];
   const dv=(id,v)=>draft[id]!==undefined?draft[id]:v;
   const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option><option value="random"${dv('t'+i,lt[i])==='random'?' selected':''}>Surprise me (picked at kickoff)</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button type="button" class="ghost" data-a="rteam" data-v="${i}">Random</button><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span></div>`;
   app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you. The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled.</p>
-  <label for="n0">First team (left side)</label><input id="n0" maxlength="16" list="past" autocomplete="off" value="${esc(dv('n0',last[0]))}">${pick(0)}
-  <label for="n1">Second team (home, right side)</label><input id="n1" maxlength="16" list="past" autocomplete="off" value="${esc(dv('n1',last[1]))}">${pick(1)}
-  <datalist id="past">${[...new Map(H.slice().reverse().flatMap(g=>g.names).map(n=>[key(n),n])).values()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <label for="n0">First team (away, left side)</label><div class="nm-row"><input id="n0" maxlength="16" autocomplete="off" value="${esc(dv('n0',last[0]))}">${pastSel(0)}</div>${pick(0)}
+  <div class="row"><button type="button" class="ghost" data-a="swap">⇅ Swap home and away</button></div>
+  <label for="n1">Second team (home, right side)</label><div class="nm-row"><input id="n1" maxlength="16" autocomplete="off" value="${esc(dv('n1',last[1]))}">${pastSel(1)}</div>${pick(1)}
   <p class="mut">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
   <label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · about 20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · about 40 min</button></div>
   <label for="first">Who won the opening roll (gets the ball first)?</label><select id="first"><option value="0">First team</option><option value="1"${dv('first','0')==='1'?' selected':''}>Second team</option></select>
@@ -722,6 +730,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   f()});
 document.addEventListener('input',e=>{if(!S&&/^(n0|n1)$/.test(e.target.id))draft[e.target.id]=e.target.value});
 document.addEventListener('change',e=>{
+  if(!S&&/^pk[01]$/.test(e.target.id)&&e.target.value){const i=e.target.id[2],n=document.getElementById('n'+i);n.value=e.target.value;draft['n'+i]=e.target.value;e.target.value=''}
   if(!S&&/^(t0|t1|first|wx)$/.test(e.target.id)){draft[e.target.id]=e.target.value;if(e.target.id[0]==='t'){const s=document.getElementById('lp'+e.target.id[1]);if(s)s.innerHTML=logo(e.target.value,'big')}}
   if(e.target.id==='yr'){yr=e.target.value;who=null;render()}
   if(e.target.id==='imp'&&e.target.files[0]){e.target.files[0].text().then(t=>{const d=JSON.parse(t),add=(d.history||[]).filter(g=>g&&g.id&&g.names&&g.st&&!H.some(x=>x.id===g.id));H=H.concat(add);ls.set('fd.history',H);render();toast(`Restored ${add.length} game${add.length===1?'':'s'}`)}).catch(()=>toast('That file isn’t a Football Dice backup'))}});
