@@ -150,3 +150,10 @@ body.app .dbtn:active:not(:disabled){transform:scale(.97)}
 @keyframes flipH{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1800deg)}}
 @keyframes flipT{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1980deg)}}
 .two-way{margin:4px 0 12px}
+/* last roll: the outcome gets its own box */
+.lastroll{flex-direction:column;align-items:stretch;gap:10px}
+.lastroll .lr-top{display:flex;align-items:center;gap:14px}.lastroll .lr-top>span{display:flex;flex-direction:column;min-width:0}
+.lr-out{padding:10px 14px;border-radius:14px;background:#fff8d6;border:1px solid #f0dc6a}
+.lr-out b{display:block;font:700 20px/1.25 Barlow,sans-serif;color:#2a2400}
+.lr-out small{display:block;margin-top:2px;font-size:13px;color:#6b6230}
+.lastroll .lr-out small{text-transform:none;letter-spacing:0}

@@ -131,7 +131,10 @@ const dbtn=(o,v,kinds,title,sub,dis)=>`<button class="dbtn" data-o="${o}" data-v
 // The last roll, kept on screen for both players until the next one.
 function lastRollV(){const d=S.lastDice;if(!d||rolling)return '';const fresh=d.t>seenDice;seenDice=Math.max(seenDice,d.t);
   const res=S.log.length?S.log[S.log.length-1].t:'';
-  return `<div class="lastroll"><div class="rdice${fresh?' land':''}">${d.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><span><small>Last roll${d.who?' · '+esc(d.who):''}</small><b>${esc(d.label)}</b><em>${esc(res)}</em></span></div>`}
+  // "3rd & 5 at own 40: +6, first down" -> outcome "+6, first down" in its own box, the situation in small print
+  const i=res.indexOf(': '),sit0=i>0&&/^(\d|[1-4](st|nd|rd|th)) /.test(res)?res.slice(0,i):'',out=sit0?res.slice(i+2):res;
+  return `<div class="lastroll"><div class="lr-top"><div class="rdice${fresh?' land':''}">${d.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><span><small>Last roll${d.who?' · '+esc(d.who):''}</small><b>${esc(d.label)}</b></span></div>
+    ${out?`<div class="lr-out"><b>${esc(out)}</b>${sit0?`<small>${esc(sit0)}</small>`:''}</div>`:''}</div>`}
 // A play from scrimmage or a return: white die picks the row (unless an audible set it), green dice the column.
 async function playRoll(n,row){const ret=S.phase==='kret'||S.phase==='pret',dc=ret?null:dcall(),w=row||(dc&&dc.aud)||d6(),gs=[];
   for(let i=0;i<n;i++)gs.push(d6());const col=n?gs.reduce((a,b)=>a+b,0):1;

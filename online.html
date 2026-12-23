@@ -422,6 +422,13 @@ body.app .dbtn:active:not(:disabled){transform:scale(.97)}
 @keyframes flipH{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1800deg)}}
 @keyframes flipT{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1980deg)}}
 .two-way{margin:4px 0 12px}
+/* last roll: the outcome gets its own box */
+.lastroll{flex-direction:column;align-items:stretch;gap:10px}
+.lastroll .lr-top{display:flex;align-items:center;gap:14px}.lastroll .lr-top>span{display:flex;flex-direction:column;min-width:0}
+.lr-out{padding:10px 14px;border-radius:14px;background:#fff8d6;border:1px solid #f0dc6a}
+.lr-out b{display:block;font:700 20px/1.25 Barlow,sans-serif;color:#2a2400}
+.lr-out small{display:block;margin-top:2px;font-size:13px;color:#6b6230}
+.lastroll .lr-out small{text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -457,7 +464,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='38 (Dec 23)';
+const APPV='39 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1205,7 +1212,10 @@ const dbtn=(o,v,kinds,title,sub,dis)=>`<button class="dbtn" data-o="${o}" data-v
 // The last roll, kept on screen for both players until the next one.
 function lastRollV(){const d=S.lastDice;if(!d||rolling)return '';const fresh=d.t>seenDice;seenDice=Math.max(seenDice,d.t);
   const res=S.log.length?S.log[S.log.length-1].t:'';
-  return `<div class="lastroll"><div class="rdice${fresh?' land':''}">${d.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><span><small>Last roll${d.who?' · '+esc(d.who):''}</small><b>${esc(d.label)}</b><em>${esc(res)}</em></span></div>`}
+  // "3rd & 5 at own 40: +6, first down" -> outcome "+6, first down" in its own box, the situation in small print
+  const i=res.indexOf(': '),sit0=i>0&&/^(\d|[1-4](st|nd|rd|th)) /.test(res)?res.slice(0,i):'',out=sit0?res.slice(i+2):res;
+  return `<div class="lastroll"><div class="lr-top"><div class="rdice${fresh?' land':''}">${d.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><span><small>Last roll${d.who?' · '+esc(d.who):''}</small><b>${esc(d.label)}</b></span></div>
+    ${out?`<div class="lr-out"><b>${esc(out)}</b>${sit0?`<small>${esc(sit0)}</small>`:''}</div>`:''}</div>`}
 // A play from scrimmage or a return: white die picks the row (unless an audible set it), green dice the column.
 async function playRoll(n,row){const ret=S.phase==='kret'||S.phase==='pret',dc=ret?null:dcall(),w=row||(dc&&dc.aud)||d6(),gs=[];
   for(let i=0;i<n;i++)gs.push(d6());const col=n?gs.reduce((a,b)=>a+b,0):1;
