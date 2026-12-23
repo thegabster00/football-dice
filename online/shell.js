@@ -138,3 +138,27 @@ newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.i
   const op=p=>`<option value="${p.id}"${p.id===pick?' selected':''}>${esc(p.display)}</option>`;
   const sel=opts.length?`<label for="cop">Opponent</label><select id="cop">${f.length?`<optgroup label="Friends">${f.map(op).join('')}</optgroup><optgroup label="Everyone else">${o.map(op).join('')}</optgroup>`:opts.map(op).join('')}</select>`:'';
   return _newV().replace(/<label for="cop">Opponent<\/label><select id="cop">[\s\S]*?<\/select>/,sel)};
+
+/* ---------- iPhone Home Screen gap fix ----------
+   Some iOS versions size a Home Screen web app's screen short by the status bar's height when it draws under the
+   status bar, so "pinned to the bottom" floats above the real bottom. Measure the gap and push the tab bar into it. */
+function fixGap(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,portrait=innerHeight>innerWidth;
+  const full=Math.max(screen.width,screen.height),gap=sa&&portrait?Math.max(0,Math.min(80,full-innerHeight)):0;
+  document.documentElement.style.setProperty('--gap',gap+'px')}
+fixGap();addEventListener('resize',fixGap);addEventListener('orientationchange',()=>setTimeout(fixGap,300));
+
+/* ---------- hero bands on the Games and Me tabs ---------- */
+function myRecord(){const me=MY(),fin=list.filter(g=>g.status==='over'&&g.state).map(g=>{const t=g.p0===me?0:1;return g.state.score[t]>g.state.score[1-t]});return {w:fin.filter(Boolean).length,l:fin.filter(x=>!x).length}}
+function heroGames(){const me=MY(),p=players.find(x=>x.id===me)||{},r=myRecord(),wait=list.filter(g=>g.status==='active'&&(g.turn===me||!g.state)).length,live=list.filter(g=>g.status==='active').length,hr=new Date().getHours();
+  return `<div class="hero"><div class="hi">${av(me)}<span><small>${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}</small><b>${esc(p.display||'')}</b></span></div>
+  <div class="hs"><div><b>${wait}</b><span>Your turn</span></div><div><b>${live}</b><span>Live games</span></div><div><b>${r.w}–${r.l}</b><span>Record</span></div></div>
+  <button class="cta" data-o="new">${svg('plus',20)} New challenge</button></div>`}
+const _gamesV=gamesV;
+gamesV=function(){return heroGames()+_gamesV().replace(/^<button class="cta" data-o="new">[\s\S]*?<\/button>/,'')};
+const _meV=meV;
+meV=function(){const me=MY(),p=players.find(x=>x.id===me)||{},r=myRecord();
+  return `<div class="hero"><div class="hi">${av(me)}<span><b>${esc(p.display||'')}</b><small>@${esc(p.username||'')}</small></span></div></div>`+_meV().replace(/^<div class="card prof">[\s\S]*?<\/div>/,'')};
+// Large titles on the main tabs, like iOS.
+const _render2=render;
+render=function(){_render2();const tabs=ses&&!document.body.classList.contains('notabs')&&TABV.includes(view);document.body.classList.toggle('lgt',!!tabs);
+  if(tabs){const t=TB.querySelector('.tb-t');if(t)t.textContent={lobby:'Games',leagues:'Leagues',friends:'Friends',rules:'Rules',me:'Me'}[view]}}

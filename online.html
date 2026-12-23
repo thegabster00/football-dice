@@ -269,6 +269,98 @@ body.app.notabs .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .fold>summary{display:flex;align-items:center;justify-content:space-between;list-style:none}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 8px 0 0}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .ck input{flex:none}
+/* ===== Light, clean theme for Multiplayer (Local keeps its own look) =====
+   Off-white page, white cards with soft shadows, deep-green headers, yellow for the main action.
+   The game pieces (scoreboard, field, chart) stay dark. */
+body.app{--bg:#eef1ec;--panel:#ffffff;--ink:#12281b;--mut:#6c7d72;--line:rgba(18,40,27,.1);--deep:#0d2c1b;--deep2:#164029;--soft:#e6ece7;--good:#1f8a4c;
+  background:var(--bg);color:var(--ink)}
+body.app #wxbg,body.app #wxfix{display:none}
+body.app h3{color:var(--mut)}
+/* buttons */
+body.app :where(button:not(.cl):not(.die):not(.tb-back):not(.tb-act):not(.link)){background:var(--soft);color:var(--ink)} /* low priority: specific button styles win */
+body.app .krow button{background:var(--soft);color:var(--ink)}
+body.app button.pri,body.app .cta{background:var(--yel);color:#14200f}
+body.app button.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+body.app button.bad{background:#d9472f;color:#fff}
+body.app button:disabled{opacity:.45}
+body.app .link,body.app .tb-back,body.app .tb-act{background:none}
+/* inputs */
+body.app input,body.app select,body.app .sel,body.app .setup input,body.app .setup select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px}
+body.app .setup label,body.app .mod label{color:var(--mut)}
+/* top bar: solid deep green */
+body.app #topbar{background:var(--deep);border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.app .tb-t{color:#fff}
+body.app.lgt .tb-in{grid-template-columns:1fr auto}body.app.lgt .tb-t{text-align:left;font:400 24px/1 Graduate,serif;text-transform:none;letter-spacing:.2px;padding-left:10px;max-width:none}
+body.app.lgt .tb-in>.tb-side:first-child{display:none}
+/* hero band under the top bar on tab screens */
+.hero{margin:0 -16px 14px;padding:4px 16px 22px;background:var(--deep);border-radius:0 0 28px 28px;color:#fff}
+.hero .hi{display:flex;align-items:center;gap:12px}.hero .hi b{font:600 20px/1.2 Barlow,sans-serif}.hero .hi small{display:block;color:#a9c4b2;font-size:14px}
+.hero .av{width:48px;height:48px;font-size:20px}
+.hero .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.hero .hs div{background:var(--deep2);border-radius:16px;padding:10px 8px;text-align:center}.hero .hs b{display:block;font:400 22px/1.1 Graduate,serif;color:var(--yel)}.hero .hs span{font-size:12px;color:#a9c4b2}
+.hero .cta{margin-top:16px}
+/* tab bar: white, active tab in a green pill */
+body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(-1 * var(--gap,0px))}
+body.app #tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:#fff}
+body.app #tabbar button{background:none;color:#8a9a90}
+body.app #tabbar button svg{padding:4px 14px;border-radius:999px;box-sizing:content-box}
+body.app #tabbar button[aria-current=true]{color:var(--deep)}body.app #tabbar button[aria-current=true] svg{background:#dcebdf}
+body.app #tabbar em{left:calc(50% + 10px);border:2px solid #fff}
+/* cards and lists */
+body.app .list,body.app .empty,body.app .card,body.app .tip,body.app .search,body.app .stats3 div,body.app .prompt,body.app .rules details.rule,body.app .dice-card,body.app .bm{background:#fff;box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+body.app .list{border-radius:20px}body.app .list li+li{border-top:1px solid var(--line)}
+body.app .lr{color:var(--ink);background:none}body.app .lr .chev{color:#b5c1b9}
+body.app .av{background:hsl(var(--h) 55% 88%);color:hsl(var(--h) 45% 26%)}
+body.app .pill{background:var(--soft);color:var(--mut)}body.app .pill.y{background:var(--yel);color:#14200f}body.app .pill.w{background:#dff3e4;color:#1a7a40}body.app .pill.l{background:#fbe3de;color:#b8361f}
+body.app .sh{color:var(--mut)}body.app .empty{color:var(--mut)}
+body.app .cta.alt{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+body.app .tip{color:var(--mut)}body.app .link{color:#1a7a40}
+body.app .search{color:var(--mut)}body.app .search input{background:none;border:0}
+body.app .dot{background:#b7c4bb}body.app .lr small.on{color:#1a7a40}
+body.app .stats3 b{color:var(--ink)}
+body.app .seg{background:#dfe6e0}body.app .seg button{background:none;color:var(--mut)}body.app .seg button[aria-current=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+body.app .fold>summary{color:var(--mut)}body.app .fold>summary::after{border-color:var(--mut)}
+body.app .lgname svg{color:#c9a400}
+/* login */
+body.app.nobar .login-hero{margin:0 -16px 18px;padding:calc(36px + env(safe-area-inset-top,0px)) 16px 30px;background:var(--deep);border-radius:0 0 32px 32px;color:#fff}
+body.app.nobar .wrap{padding-top:0}
+body.app .login-hero p{color:#a9c4b2}
+/* the game screen: page light, game pieces dark */
+body.app .sb{color:#f3f7f1;border-color:#173a25}body.app .sb .res{color:#9fbaa8}body.app .sb .res b{color:#fff}body.app .sb .mid small{color:#9fbaa8}
+body.app .sit b{color:var(--ink)}body.app .sit span{color:var(--mut)}
+body.app .prompt{border-radius:20px}body.app .prompt .big{color:var(--ink)}
+body.app .note{background:#fff8d6;border-left-color:#e2c400;color:#3d3500}
+body.app .chart .h{color:#1f8a4c}body.app .chart .rh{color:#fff}body.app .chart{background:#123a24}
+body.app .krow small{color:var(--mut)}
+body.app .tk span{color:var(--mut)}
+body.app .rdice .rd.w{box-shadow:0 3px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08)}
+/* tables, logs, box score */
+body.app th,body.app td{border-bottom-color:var(--line)}body.app thead th{color:var(--ink)}body.app th:first-child,body.app td:first-child{color:var(--mut)}
+body.app td.w{color:#1a7a40;font-weight:700}
+body.app .log li{border-bottom-color:var(--line)}body.app .log li.score{color:#1a7a40;font-weight:600}body.app .log li.bad span:last-child{color:#b8361f}
+body.app .bar u{background:var(--ink)}body.app .bar b{color:var(--ink)}
+body.app .kp div{background:var(--soft)}
+/* leagues */
+body.app .code{background:var(--soft)}body.app .code b{color:var(--deep)}
+body.app .lb tr.in td{background:#fff8d6}body.app .lb tbody tr:hover,body.app .lb tr.on{background:var(--soft)}body.app .lb td:first-child{color:var(--ink)}
+body.app .bp{background:var(--soft)}body.app .bp.won{background:#dff3e4;color:#14502c}body.app .bp .sd{background:#fff}
+body.app .champcol .bp.won{background:var(--yel);color:#14200f}
+/* checkboxes in the game plan */
+body.app .ck{background:#fff;border:1px solid var(--line);color:var(--ink)!important}
+/* pop-ups */
+body.app .ov{background:rgba(13,44,27,.45)}
+body.app .mod{background:#fff;color:var(--ink)}body.app .mod h3{color:var(--ink)}
+/* rules */
+body.app .rules summary{color:var(--ink)}body.app .rules summary::after{border-color:var(--mut)}
+/* the gap fix: room for the hero band */
+body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+body.app:not(.big):not(.nobar) .wrap{padding-top:calc(66px + env(safe-area-inset-top,0px))}
+body.app .tb-back,body.app .tb-act{color:var(--yel)}
+body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+.hero{padding-top:14px}
+body.app #topbar{padding:env(safe-area-inset-top,0px) 0 0!important;margin:0}
+body.app{color-scheme:light}
+body.app.lgt .hero{margin-top:-16px;padding-top:30px}
 </style>
 </head>
 <body>
@@ -304,7 +396,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='20 (Dec 23)';
+const APPV='21 (Dec 23)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1553,6 +1645,30 @@ newV=function(){const fr=new Set(myFriends()),me=MY(),opts=players.filter(p=>p.i
   const op=p=>`<option value="${p.id}"${p.id===pick?' selected':''}>${esc(p.display)}</option>`;
   const sel=opts.length?`<label for="cop">Opponent</label><select id="cop">${f.length?`<optgroup label="Friends">${f.map(op).join('')}</optgroup><optgroup label="Everyone else">${o.map(op).join('')}</optgroup>`:opts.map(op).join('')}</select>`:'';
   return _newV().replace(/<label for="cop">Opponent<\/label><select id="cop">[\s\S]*?<\/select>/,sel)};
+
+/* ---------- iPhone Home Screen gap fix ----------
+   Some iOS versions size a Home Screen web app's screen short by the status bar's height when it draws under the
+   status bar, so "pinned to the bottom" floats above the real bottom. Measure the gap and push the tab bar into it. */
+function fixGap(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,portrait=innerHeight>innerWidth;
+  const full=Math.max(screen.width,screen.height),gap=sa&&portrait?Math.max(0,Math.min(80,full-innerHeight)):0;
+  document.documentElement.style.setProperty('--gap',gap+'px')}
+fixGap();addEventListener('resize',fixGap);addEventListener('orientationchange',()=>setTimeout(fixGap,300));
+
+/* ---------- hero bands on the Games and Me tabs ---------- */
+function myRecord(){const me=MY(),fin=list.filter(g=>g.status==='over'&&g.state).map(g=>{const t=g.p0===me?0:1;return g.state.score[t]>g.state.score[1-t]});return {w:fin.filter(Boolean).length,l:fin.filter(x=>!x).length}}
+function heroGames(){const me=MY(),p=players.find(x=>x.id===me)||{},r=myRecord(),wait=list.filter(g=>g.status==='active'&&(g.turn===me||!g.state)).length,live=list.filter(g=>g.status==='active').length,hr=new Date().getHours();
+  return `<div class="hero"><div class="hi">${av(me)}<span><small>${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}</small><b>${esc(p.display||'')}</b></span></div>
+  <div class="hs"><div><b>${wait}</b><span>Your turn</span></div><div><b>${live}</b><span>Live games</span></div><div><b>${r.w}–${r.l}</b><span>Record</span></div></div>
+  <button class="cta" data-o="new">${svg('plus',20)} New challenge</button></div>`}
+const _gamesV=gamesV;
+gamesV=function(){return heroGames()+_gamesV().replace(/^<button class="cta" data-o="new">[\s\S]*?<\/button>/,'')};
+const _meV=meV;
+meV=function(){const me=MY(),p=players.find(x=>x.id===me)||{},r=myRecord();
+  return `<div class="hero"><div class="hi">${av(me)}<span><b>${esc(p.display||'')}</b><small>@${esc(p.username||'')}</small></span></div></div>`+_meV().replace(/^<div class="card prof">[\s\S]*?<\/div>/,'')};
+// Large titles on the main tabs, like iOS.
+const _render2=render;
+render=function(){_render2();const tabs=ses&&!document.body.classList.contains('notabs')&&TABV.includes(view);document.body.classList.toggle('lgt',!!tabs);
+  if(tabs){const t=TB.querySelector('.tb-t');if(t)t.textContent={lobby:'Games',leagues:'Leagues',friends:'Friends',rules:'Rules',me:'Me'}[view]}}
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

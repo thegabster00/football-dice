@@ -6,7 +6,7 @@ src = open('index.html').read()
 js = open('online/online.js').read()
 # Leagues go in before the start-up code at the end of online.js.
 js = js.replace('/* ---------- start ---------- */', open('online/leagues.js').read() + '\n' + open('online/shell.js').read() + '\n/* ---------- start ---------- */', 1)
-css = open('online/online.css').read()
+css = open('online/online.css').read() + open('online/theme.css').read()
 def one(a, b):
     global src
     assert src.count(a) == 1, a[:60]
