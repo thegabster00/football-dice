@@ -135,6 +135,14 @@ td.w{color:var(--yel);font-weight:600}
 .tp{display:flex;align-items:center;gap:10px;margin-top:8px}.tp select{flex:1}.tp button{flex:none}.tp .lg{font-size:18px}
 tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;padding-top:16px}
 .side h3 span{display:inline-flex;align-items:center}
+#wxbg{position:fixed;inset:0;z-index:0;pointer-events:none}#wxbg svg{display:block}
+.wrap{position:relative;z-index:1}
+.g3>.ctr{background:var(--bg);border-radius:12px}.tl .ghost{background:var(--bg)}
+.sb,.chart{position:relative}
+[data-wx=snow] .sb::before,[data-wx=snow] .side::before,[data-wx=snow] .chart::before{content:"";position:absolute;top:-5px;height:11px;border-radius:8px;pointer-events:none;z-index:1;
+  background:radial-gradient(14px 8px at 18% 100%,#eef4f8 95%,transparent),radial-gradient(22px 9px at 52% 100%,#eef4f8 95%,transparent),radial-gradient(12px 7px at 84% 100%,#eef4f8 95%,transparent),linear-gradient(#eef4f8,#eef4f8) bottom/100% 5px no-repeat;opacity:.85}
+[data-wx=snow] .sb::before{left:6%;right:38%}[data-wx=snow] .chart::before{left:44%;right:4%}[data-wx=snow] .side::before{left:10%;right:22%}
+[data-wx=snow] .side.r::before{left:26%;right:8%}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
@@ -153,6 +161,7 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 <header><h1>Football Dice</h1><nav id="nav"></nav></header>
 <main id="app"><p>Loading the scoreboard…</p></main>
 </div>
+<div id="wxbg" aria-hidden="true"></div>
 <div id="ovl"></div>
 <script>
 {
@@ -655,14 +664,16 @@ function setup(){
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
   document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart']]:[['game','Setup'],['rec','Records'],['chart','Chart']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('');
-  if(tab==='chart'){app.innerHTML=chartv();return}
-  if(tab==='rec'){app.innerHTML=recordsv();return}
-  if(!S){setup();return}
+  if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
+  if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
+  if(!S){setup();wxPaint();return}
   const top=`<section class="sb">${team(0)}<div class="mid"><button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small><button class="wxb" data-a="wx" aria-label="Weather: ${WX[S.wx||'clear']}. Tap to change">${WX[S.wx||'clear']}</button><button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button></div>${team(1)}</section>`;
   const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
+  if(tab!=='game')wxPaint();
   if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+tools;return}
   if(tab==='log'){app.innerHTML=top+'<h3>Play by play</h3>'+logv()+tools;return}
   app.innerHTML=`<div class="g3"><div class="ctr">${top+field()+panel()}</div>${side(0)}${side(1)}<div class="tl">${tools}</div></div>`;
+  wxPaint();
   clearInterval(tmr);if(S.clock.run)tmr=setInterval(()=>{const b=document.querySelector('.clk');if(!b)return;b.textContent=clockTxt();if(clockTxt()==='0:00'){S.clock.run=false;S.clock.left=0;save();render();toast('Time!')}},250)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,f=A[a];if(!f)return;
   if(a==='cell'||a==='edit')return f(+b.dataset.r,+b.dataset.c);
@@ -698,6 +709,28 @@ function wxLoop(){
   else{x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();for(const p of wxP){p.x-=p.v;if(p.x+p.l<0){p.x=W+Math.random()*60;p.y=Math.random()*H}x.moveTo(p.x,p.y);x.quadraticCurveTo(p.x+p.l/2,p.y-3,p.x+p.l,p.y)}x.stroke()}
   requestAnimationFrame(wxLoop)}
 requestAnimationFrame(wxLoop);
+// Small, still weather details around the rest of the screen, behind everything: puddles, snow patches, leaves or haze.
+// Placed from the game's id so they stay put for the whole game.
+let wxKey='';
+function wxPaint(){
+  const k=S&&tab==='game'?S.wx||'clear':'',W=innerWidth,H=innerHeight,key=k+W+'x'+H+(S&&S.gid);
+  document.body.dataset.wx=k;
+  if(key===wxKey)return;wxKey=key;
+  const bg=document.getElementById('wxbg');if(!k||k==='clear'){bg.innerHTML='';return}
+  let a=0;for(const ch of String(S.gid)+k)a=(a*31+ch.charCodeAt(0))|0;
+  const R=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  let s='';
+  if(k==='rain')for(let i=0;i<7;i++){const x=R()*W,y=H*.15+R()*H*.85,rx=28+R()*55,ry=rx*(.18+R()*.1);
+    s+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#pd)" stroke="rgba(200,225,255,.22)"/><ellipse cx="${x-rx*.3}" cy="${y-ry*.3}" rx="${rx*.35}" ry="${ry*.25}" fill="rgba(230,242,255,.12)"/>`;
+    if(R()<.6)s+=`<ellipse cx="${x+rx*.2}" cy="${y}" rx="${rx*.25}" ry="${ry*.35}" fill="none" stroke="rgba(220,236,255,.18)"/>`}
+  if(k==='snow'){for(let i=0;i<6;i++){const x=R()*W,y=H*.1+R()*H*.85,n=3+Math.floor(R()*4);
+      for(let j=0;j<n;j++)s+=`<ellipse cx="${x+(R()-.5)*60}" cy="${y+(R()-.5)*14}" rx="${8+R()*16}" ry="${4+R()*6}" fill="rgba(242,247,251,.85)"/>`}
+    let d=`M0 ${H}`;for(let x=0;x<=W+60;x+=60)d+=` Q${x+30} ${H-8-R()*12} ${x+60} ${H-3-R()*5}`;s+=`<path d="${d} L${W+60} ${H} Z" fill="rgba(242,247,251,.85)"/>`}
+  if(k==='wind')for(let i=0;i<16;i++){const x=R()*W,y=R()*H,r=R()*360,c=['#a0522d','#c8742c','#8a6d2a','#b5651d'][i%4];
+    s+=`<path transform="translate(${x} ${y}) rotate(${r}) scale(${.8+R()*.6})" d="M0 0 C6 -8 16 -8 22 0 C16 8 6 8 0 0 Z M0 0 L-6 2" fill="${c}" stroke="${c}" opacity=".55"/>`}
+  if(k==='fog')s+=`<rect width="${W}" height="${H}" fill="url(#fg)"/><ellipse cx="${W*.15}" cy="${H*.85}" rx="${W*.3}" ry="${H*.12}" fill="rgba(220,230,226,.07)"/><ellipse cx="${W*.85}" cy="${H*.2}" rx="${W*.25}" ry="${H*.1}" fill="rgba(220,230,226,.06)"/>`;
+  bg.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="pd"><stop offset="0" stop-color="rgba(120,160,205,.26)"/><stop offset="1" stop-color="rgba(120,160,205,.08)"/></radialGradient><radialGradient id="fg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="rgba(220,230,226,0)"/><stop offset="1" stop-color="rgba(220,230,226,.16)"/></radialGradient></defs>${s}</svg>`}
+addEventListener('resize',()=>wxPaint());
 function boot(d){const g=d&&d.S!==undefined?d:null;if(g){S=g.S;tab=g.tab||'game';if(g.C)C=g.C}else{S=ls.get('fd.game')}render()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.claude?.hot?.snapshot?.(()=>({S,tab,C}));
