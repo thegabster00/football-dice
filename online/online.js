@@ -325,7 +325,7 @@ function gameV(){const me=mySide(),o=S.off;
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}
     <div class="row"><button data-o="plan">Your defensive game plan</button><button class="ghost" data-o="refresh">Refresh</button></div></div>`}
   if(myTurn()&&!rolling)h+=`<div class="row"><button class="ghost" data-o="plan">Your defensive game plan</button></div>`;
-  return h+chart('x')}
+  return h+`<div class="ochart" aria-label="Stats Chart (the dice pick the square)">${chart('x').replace(/<button /g,'<button tabindex="-1" aria-disabled="true" ')}</div>`}
 render=function(){
   document.querySelector('.wrap').classList.remove('wide');
   if(!ses){nav([['local','Local']]);app.innerHTML=loginV();wxPaint();return}
