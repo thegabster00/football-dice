@@ -108,3 +108,5 @@ body.app #tabbar{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - var(--gap
 body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
 .tb-right{justify-self:end;display:flex;align-items:center;gap:2px}
 body.app .tb-local{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:600 14px Barlow,sans-serif}
+#ptr{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));z-index:9;width:36px;height:36px;margin-top:4px;border-radius:50%;background:#fff;color:var(--deep,#0d2c1b);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transform:translate(-50%,0);pointer-events:none;transition:opacity .15s}
+#ptr.spin svg{animation:ptrspin .7s linear infinite}@keyframes ptrspin{to{transform:rotate(360deg)}}
