@@ -2,6 +2,7 @@
    This is added to a copy of the local app (see online/build.py), so the rules engine is the same code.
    The app rolls the dice: each die is rolled on its own with the device's secure random generator.
    A turn is one side's possession; when it ends, the other player is notified. */
+window.__fdOnline=true; // the online app plays its own sounds, after the dice land
 const SB='https://iejxsouhjhxeborouddx.supabase.co',KEY='sb_publishable_9juzv7eyA-RY3662dMhAhg_dF5c_J5g',FN='dynamic-action';
 let ses=ls.get('fdo.ses'),players=[],list=[],leagues=[],G=null,view='lobby',gtab='game',busy=false,rolling=null,poll=null,draftC={};
 const MY=()=>ses&&ses.uid, pl=id=>players.find(p=>p.id===id), pn=id=>(pl(id)||{}).display||'Player';
@@ -79,7 +80,7 @@ async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[]
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
     const saved=await push(S.phase==='over'?'final':null);holdRender=false;
-    if(saved)await playAnims(before);else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+    if(saved){await playAnims(before);playFor(S.log.slice(before.log.length))}else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{holdRender=false;busy=false;rolling=null;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
@@ -130,7 +131,7 @@ function reveal(dice,label,before){return new Promise(res=>{rolling={dice:dice.m
 async function tapDie(i){const r=rolling;if(!r||i!==r.next||r.dice[i].s!=='idle')return;const d=r.dice[i];d.s='tumble';r.next++;
   // redraw only this die (and wake the next one), so taps on the other dice are never swallowed
   paintSlot(i);paintSlot(i+1);paintLabel();
-  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);
+  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);snd('clack');
   if(r.dice.every(x=>x.s==='land')){r.all=true;paintLabel();await sleep(1000);const fin=r.done;rolling=null;fin()}}
 function slotHTML(i){const r=rolling,d=r&&r.dice[i];if(!d)return '';
   return d.s==='idle'?`<button class="rd ${d.k} blank${i===r.next?' nextd':''}" data-n="rdie" data-v="${i}" aria-label="Roll the ${dieName(d.k)} die" ${i===r.next?'':'disabled'}><span>?</span></button>`
@@ -259,7 +260,7 @@ async function openGame(id){if((busy||rolling)&&G&&G.id===id)return; // never re
   // (a tiny request), and load it only when it has.
   poll=setInterval(async()=>{if(view!=='game'||!G||myTurn()||busy||rolling||document.hidden)return;const id=G.id,v=G.version;
     try{const q=await api(`games?id=eq.${id}&select=version`);if(!q[0]||q[0].version<=v)return;
-      const r=await api(`games?id=eq.${id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const was=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!was&&myTurn())toast('Your ball!')}}catch(e){}},3000)}
+      const r=await api(`games?id=eq.${id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const was=myTurn(),old=S&&S.log?S.log.length:0;G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(S&&S.log&&S.log.length>old)playFor(S.log.slice(old));if(!was&&myTurn()){toast('Your ball!');snd('turn',1,1)}}}catch(e){}},3000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses){G?openGame(G.id):view==='lobby'&&loadLobby()}});
 
 /* ---------- challenges ---------- */
@@ -286,7 +287,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=tp
   if(acting)return;const id=b.dataset.g,call=b.dataset.v,mine=(document.querySelector('#tpref [aria-current=true]')||{}).dataset?.v||'receive';
   const g=list.find(x=>x.id===id);if(!g)return;const me=g.p0===MY()?0:1,flip=coin()?'heads':'tails';
   document.querySelectorAll('#tossov button').forEach(x=>x.disabled=true);
-  const c=document.getElementById('coin');if(c&&!window.__fdFast){c.classList.add('spin',flip);await sleep(1700)}
+  const c=document.getElementById('coin');if(c&&!window.__fdFast){snd('coin');c.classList.add('spin',flip);await sleep(1700);snd('clack')}
   const won=flip===call;const h3=document.querySelector('#tossov h3');if(h3)h3.textContent=`${flip[0].toUpperCase()+flip.slice(1)}! ${won?'You win the toss':pn(g.created_by)+' wins the toss'}`;
   if(!window.__fdFast)await sleep(1100);
   newState.toss={caller:me,call,pref:{[me]:mine,[1-me]:(g.settings||{}).toss||'receive'}};newState.flip=flip;ovl.innerHTML='';answer(id,true)},true);

@@ -499,7 +499,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='43 (Dec 24)';
+const APPV='44 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -518,7 +518,62 @@ function log(t,team,k){S.log.push({t,team,k:k||''})}
 // Dice log: every roll entered, by the team that rolled it. w = white die (1-6), g = green dice (1-12), sq = chart squares.
 const DZ=()=>({w:[0,0,0,0,0,0],g:[0,0,0,0,0,0,0,0,0,0,0,0],sq:{}});
 function dz(t,w,g,sq){S.dice=S.dice||[DZ(),DZ()];const d=S.dice[t];if(w)d.w[w-1]++;if(g)d.g[g-1]++;if(sq)d.sq[sq]=(d.sq[sq]||0)+1}
-function act(fn){undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party()}
+/* ---------- sound effects: made in the browser, no files (same approach and tuning as Basketball Dice) ---------- */
+let ac=null,nz=null,crowdB=null,crowdN=null;
+const muted=()=>!!ls.get('fd.mute');
+// iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets your own music keep playing.
+function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new (window.AudioContext||window.webkitAudioContext)();
+    nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  if(!crowdB){crowdB={};['h','a'].forEach((k,i)=>setTimeout(()=>{if(!crowdB[k])crowdB[k]=crowdBuf(k==='h',3.4)},400+i*300))}}catch(e){ac=null}}
+addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
+// The crowd: clapping over a warm roar that swells and settles (no made-up voices: they sound eerie).
+// The home crowd is big and bright; the away fans are a smaller, distant group.
+function crowdBuf(home,sec){const sr=22050,n=Math.floor(sr*sec),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),R=Math.random;
+  const swell=t=>Math.min(1,t/.28)*(t<1.3?1:Math.pow(Math.max(0,1-(t-1.3)/(sec-1.3)),1.4));
+  for(const [f,q,g] of [[700,.9,.3],[1300,.88,.34],[2600,.82,.3]]){const c=2*q*Math.cos(2*Math.PI*f/sr),r=q*q;let a=0,b1=0,rip=1,to=1;for(let i=0;i<n;i++){if(i%1100===0)to=.75+R()*.5;rip+=(to-rip)*.0012;const y=(R()*2-1)*(1-q)*2.2+c*a-r*b1;b1=a;a=y;d[i]+=y*g*rip*swell(i/sr)}}
+  for(let f=0,F=home?60:12;f<F;f++){const gap=.17+R()*.11,vol=(.25+R()*.75)*(home?.55:.9),tone=.3+R()*.45;for(let t=.05+R()*.45;t<sec-.1;t+=gap*(.9+R()*.2)){const at=Math.floor(t*sr),g=vol*swell(t);let lo=0,hp=0;for(let i=0;i<360&&at+i<n;i++){const w=R()*2-1;lo+=tone*(w-lo);hp+=.09*(lo-hp);d[at+i]+=(lo-hp)*g*Math.exp(-i/62)}}}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=pk||1;return b}
+// team 1 is home. level: how big the moment is. win: three overlapping waves at the final whistle.
+function cheer(team,level=1,win,delay=0){if(window.__sndLog)window.__sndLog.push('cheer:'+(team===1?'home':'away'));if(!ac||muted()||document.visibilityState!=='visible')return;
+  try{const home=team===1,key=home?'h':'a';crowdB=crowdB||{};if(!crowdB[key])crowdB[key]=crowdBuf(home,3.4);
+    const t=ac.currentTime+.05+delay;if(crowdN){crowdN.gain.cancelScheduledValues(t);crowdN.gain.setTargetAtTime(0,t,.12)}
+    const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=home?6500:2600;g.gain.value=(home?.24:.12)*level;f.connect(g);g.connect(ac.destination);crowdN=g;
+    for(const at of win?[0,1.1,2.3]:[0]){const s=ac.createBufferSource();s.buffer=crowdB[key];s.playbackRate.value=.97+Math.random()*.06;s.connect(f);s.start(t+at)}}catch(e){}}
+function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac||muted()||document.visibilityState!=='visible')return;
+  try{const t=ac.currentTime+.01+delay;
+    const env=(v,a,d,s=t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*vol),s+a);g.gain.exponentialRampToValueAtTime(.0001,s+a+d);g.connect(ac.destination);return g};
+    const tone=(type,f0,f1,v,a,d,s=t)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,s);o.frequency.exponentialRampToValueAtTime(f1,s+a+d);o.connect(env(v,a,d,s));o.start(s);o.stop(s+a+d+.05)};
+    const noise=(type,f0,f1,q,v,a,d,s=t)=>{const b=ac.createBufferSource(),f=ac.createBiquadFilter();b.buffer=nz;b.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,s);f.frequency.exponentialRampToValueAtTime(f1,s+a+d);b.connect(f);f.connect(env(v,a,d,s));b.start(s,Math.random()*.5);b.stop(s+a+d+.05)};
+    const blast=(s,d,v=.26)=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=env(v,.01,d,s);o.type='triangle';o.frequency.value=2750;l.frequency.value=34;lg.gain.value=190;l.connect(lg);lg.connect(o.frequency);o.connect(g);o.start(s);l.start(s);o.stop(s+d+.1);l.stop(s+d+.1);noise('bandpass',2800,2700,6,v*.45,.01,d,s)};
+    if(n==='kick'){tone('sine',150,52,.42,.004,.22);noise('lowpass',1500,220,.7,.32,.002,.07)}                 // boot on the ball
+    else if(n==='thud'){tone('sine',105,48,.32,.004,.16);noise('lowpass',900,180,.7,.22,.002,.09)}           // pads meeting: a soft tackle
+    else if(n==='first'){tone('triangle',988,980,.11,.005,.32);tone('triangle',1319,1310,.09,.005,.42,t+.12)} // two gentle chimes
+    else if(n==='whistle'){blast(t,.13);blast(t+.19,.34)}                                                    // two blasts: play's dead, ball changes hands
+    else if(n==='flag'){blast(t,.22,.2)}                                                                     // one short blast: penalty
+    else if(n==='final'){blast(t,.16);blast(t+.24,.16);blast(t+.48,.62)}                                    // three blasts: game over
+    else if(n==='clack'){noise('bandpass',2600,1800,1.2,.28,.002,.05);tone('triangle',900,760,.09,.002,.06)} // a die landing
+    else if(n==='coin'){[2637,3951,5274].forEach((f,i)=>tone('sine',f,f*.998,.07/(i+1),.003,.9-i*.2))}       // a coin's ring
+    else if(n==='turn'){[523,659,784].forEach((f,i)=>tone('triangle',f,f,.1,.01,.35,t+i*.11))}               // it's your ball
+  }catch(e){}}
+// One sound per play, from what the play-by-play says (the biggest moment wins, so it never gets noisy).
+function playFor(entries){if(!entries||!entries.length||muted())return;const T=entries.map(e=>e.t).join(' | '),tm=re=>{const e=entries.slice().reverse().find(x=>re.test(x.t));return e?e.team:null};
+  if(/Final whistle/.test(T)){snd('final');const w=tm(/Final whistle/);cheer(w==null?1:w,1.1,true,.5);return}
+  if(/PICK 6|return it for a touchdown/.test(T)){snd('whistle');cheer(tm(/PICK 6|return it for a touchdown/),1.2,false,.35);return}
+  if(/TOUCHDOWN/.test(T)){cheer(tm(/TOUCHDOWN/),1.2);return}
+  if(/SAFETY/.test(T)){snd('whistle');cheer(tm(/SAFETY/),.8,false,.4);return}
+  if(/Field goal .*GOOD/.test(T)){snd('kick');cheer(tm(/Field goal .*GOOD/),.8,false,.3);return}
+  if(/onside kick: RECOVERED/.test(T)){cheer(tm(/onside kick: RECOVERED/),.9);return}
+  if(/FUMBLE|INTERCEPTED|picked off|fumble on the return|fake punt stopped|turnover|BLOCKED/.test(T)){snd('whistle');return}
+  if(/Field goal .*MISSED|Extra point MISSED/.test(T)){snd('kick');snd('flag',.8,.35);return}
+  if(/Extra point GOOD|Two-point try GOOD/.test(T)){snd('kick');cheer(tm(/Extra point GOOD|Two-point try GOOD/),.5,false,.25);return}
+  if(/holding|false start/i.test(T)){snd('flag');return}
+  if(/first down/.test(T)){snd('thud');snd('first',1,.12);return}
+  if(/kick off|punt \d+|free kick|touchback/.test(T)){snd('kick');return}
+  if(/: [+−-]?\d+|no gain/.test(T))snd('thud')}
+// For automated checks and recording the sounds.
+window.__fdSnd={snd:(...a)=>snd(...a),cheer:(...a)=>cheer(...a),playFor:e=>playFor(e),use(c){ac=c;nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;crowdB=null;crowdN=null}};
+function act(fn){const n0=S?S.log.length:0;undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party();if(!window.__fdOnline&&S&&S.log.length>n0)playFor(S.log.slice(n0))}
 function party(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas'),x=c.getContext('2d'),r=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.className='cf';c.width=W*r;c.height=H*r;x.scale(r,r);document.body.append(c);
@@ -723,6 +778,7 @@ const A={
   newGame(){ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Start a new game?</h3><p>The current score and stats will be cleared. Your Stats Chart stays saved.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div></div></div>`},
   reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
   close(){ovl.innerHTML=''},
+  mute(){ls.set('fd.mute',!muted());if(!muted()){wake();setTimeout(()=>snd('first'),120)}render();toast(muted()?'Sound effects off':'Sound effects on')},
   n(v){setupN=v;render()},
   swap(){const g=id=>document.getElementById(id).value;const n0=g('n0'),n1=g('n1'),t0=g('t0'),t1=g('t1');
     Object.assign(draft,{n0:n1,n1:n0,t0:t1,t1:t0});render()},
@@ -1036,13 +1092,13 @@ function setup(){
   <p class="mut small center">The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled. <button class="linkb" data-a="tab" data-v="chart">Check the Stats Chart</button></p>
   <p class="mut small center">App version ${APPV}</p></section>`}
 // Dock icons for the home screens.
-function NIC(k){const P={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
+function NIC(k){const P={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`}
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
   document.body.classList.toggle('lhome',!S);
-  document.getElementById('nav').innerHTML=S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']].map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`)
-    :[['game','Setup','clip'],['rec','Records','trophy'],['chart','Chart','grid'],['rules','Rules','book']].map(([k,l,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${NIC(i)}<span>${l}</span></button>`).join('')+(window.claude?'':`<a class="dsw" href="online.html">${NIC('people')}<span>Online</span></a>`);
+  document.getElementById('nav').innerHTML=S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']].map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+`<button data-a="mute" aria-pressed="${!muted()}" aria-label="Sound effects ${muted()?'off':'on'}">${muted()?'🔇':'🔊'}</button>`+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`)
+    :[['game','Setup','clip'],['rec','Records','trophy'],['chart','Chart','grid'],['rules','Rules','book']].map(([k,l,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${NIC(i)}<span>${l}</span></button>`).join('')+`<button data-a="mute" aria-pressed="${!muted()}">${NIC(muted()?'mute':'sound')}<span>${muted()?'Sound off':'Sound'}</span></button>`+(window.claude?'':`<a class="dsw" href="online.html">${NIC('people')}<span>Online</span></a>`);
   if(tab==='rules'){app.innerHTML=rulesV(false);wxPaint();return}
   if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
   if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
@@ -1128,6 +1184,7 @@ addEventListener('resize',()=>wxPaint());
    This is added to a copy of the local app (see online/build.py), so the rules engine is the same code.
    The app rolls the dice: each die is rolled on its own with the device's secure random generator.
    A turn is one side's possession; when it ends, the other player is notified. */
+window.__fdOnline=true; // the online app plays its own sounds, after the dice land
 const SB='https://iejxsouhjhxeborouddx.supabase.co',KEY='sb_publishable_9juzv7eyA-RY3662dMhAhg_dF5c_J5g',FN='dynamic-action';
 let ses=ls.get('fdo.ses'),players=[],list=[],leagues=[],G=null,view='lobby',gtab='game',busy=false,rolling=null,poll=null,draftC={};
 const MY=()=>ses&&ses.uid, pl=id=>players.find(p=>p.id===id), pn=id=>(pl(id)||{}).display||'Player';
@@ -1205,7 +1262,7 @@ async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[]
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
     const saved=await push(S.phase==='over'?'final':null);holdRender=false;
-    if(saved)await playAnims(before);else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+    if(saved){await playAnims(before);playFor(S.log.slice(before.log.length))}else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
   catch(e){toast(e.message)}finally{holdRender=false;busy=false;rolling=null;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
@@ -1256,7 +1313,7 @@ function reveal(dice,label,before){return new Promise(res=>{rolling={dice:dice.m
 async function tapDie(i){const r=rolling;if(!r||i!==r.next||r.dice[i].s!=='idle')return;const d=r.dice[i];d.s='tumble';r.next++;
   // redraw only this die (and wake the next one), so taps on the other dice are never swallowed
   paintSlot(i);paintSlot(i+1);paintLabel();
-  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);
+  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);snd('clack');
   if(r.dice.every(x=>x.s==='land')){r.all=true;paintLabel();await sleep(1000);const fin=r.done;rolling=null;fin()}}
 function slotHTML(i){const r=rolling,d=r&&r.dice[i];if(!d)return '';
   return d.s==='idle'?`<button class="rd ${d.k} blank${i===r.next?' nextd':''}" data-n="rdie" data-v="${i}" aria-label="Roll the ${dieName(d.k)} die" ${i===r.next?'':'disabled'}><span>?</span></button>`
@@ -1385,7 +1442,7 @@ async function openGame(id){if((busy||rolling)&&G&&G.id===id)return; // never re
   // (a tiny request), and load it only when it has.
   poll=setInterval(async()=>{if(view!=='game'||!G||myTurn()||busy||rolling||document.hidden)return;const id=G.id,v=G.version;
     try{const q=await api(`games?id=eq.${id}&select=version`);if(!q[0]||q[0].version<=v)return;
-      const r=await api(`games?id=eq.${id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const was=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!was&&myTurn())toast('Your ball!')}}catch(e){}},3000)}
+      const r=await api(`games?id=eq.${id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const was=myTurn(),old=S&&S.log?S.log.length:0;G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(S&&S.log&&S.log.length>old)playFor(S.log.slice(old));if(!was&&myTurn()){toast('Your ball!');snd('turn',1,1)}}}catch(e){}},3000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses){G?openGame(G.id):view==='lobby'&&loadLobby()}});
 
 /* ---------- challenges ---------- */
@@ -1412,7 +1469,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=tp
   if(acting)return;const id=b.dataset.g,call=b.dataset.v,mine=(document.querySelector('#tpref [aria-current=true]')||{}).dataset?.v||'receive';
   const g=list.find(x=>x.id===id);if(!g)return;const me=g.p0===MY()?0:1,flip=coin()?'heads':'tails';
   document.querySelectorAll('#tossov button').forEach(x=>x.disabled=true);
-  const c=document.getElementById('coin');if(c&&!window.__fdFast){c.classList.add('spin',flip);await sleep(1700)}
+  const c=document.getElementById('coin');if(c&&!window.__fdFast){snd('coin');c.classList.add('spin',flip);await sleep(1700);snd('clack')}
   const won=flip===call;const h3=document.querySelector('#tossov h3');if(h3)h3.textContent=`${flip[0].toUpperCase()+flip.slice(1)}! ${won?'You win the toss':pn(g.created_by)+' wins the toss'}`;
   if(!window.__fdFast)await sleep(1100);
   newState.toss={caller:me,call,pref:{[me]:mine,[1-me]:(g.settings||{}).toss||'receive'}};newState.flip=flip;ovl.innerHTML='';answer(id,true)},true);
@@ -1813,6 +1870,7 @@ function meV(){const me=MY(),p=players.find(x=>x.id===me)||{},done=list.filter(g
   ${Object.keys(h2h).length?`<h3 class="sh">Head to head</h3><ul class="list">${Object.entries(h2h).map(([id,r])=>`<li><div class="lr">${av(id)}<span>${esc(pn(id))}</span><b class="pill">${r.w}–${r.l}</b></div></li>`).join('')}</ul>`:''}
   <h3 class="sh">Settings</h3><ul class="list">
   <li><button class="lr" data-o="push">${svg('bell',20)}<span>Turn notifications<small>${notifOn?'On for this device':'Off: tap to turn on'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr" data-n="snd">${svg('bell',20)}<span>Sound effects<small>${muted()?'Off: tap to turn on':'On'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
   <li><button class="lr" data-o="local">${svg('dice',20)}<span>Switch to Local<small>One device, real dice</small></span><i class="chev">${svg('chev',18)}</i></button></li>
   <li><button class="lr danger" data-o="signout">${svg('person',20)}<span>Sign out</span></button></li></ul>
   <p class="mut center">Football Dice · version ${APPV}</p>`}
@@ -1945,7 +2003,7 @@ function nudge(ids,msg){const to=[...new Set(ids)].filter(id=>id&&id!==MY());if(
 let nudgeT=null;
 function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst of nudges (one per roll) becomes one refresh
   if(busy||rolling){nudgeT=setTimeout(()=>onNudge(m),400);return}
-  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
+  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const wasMine=myTurn(),old=S&&S.log?S.log.length:0;G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(S&&S.log&&S.log.length>old)playFor(S.log.slice(old));if(!wasMine&&myTurn()){toast('Your ball!');snd('turn',1,1)}}}catch(e){}return}
   if(m.what==='league'&&view==='league'&&L&&L.id===m.league)return openLeague(L.id);
   if(m.what==='friends'){await loadFriends();if(view==='friends'||TABV.includes(view))render();if(view!=='friends'){const inc=incoming().some(f=>f.a===m.from),fr=myFriends().includes(m.from);toast(inc?`${pn(m.from)} sent you a friend request`:fr?`You and ${pn(m.from)} are now friends`:`${pn(m.from)} updated your friendship`)}return}
   if(TABV.includes(view))return refreshAll();
@@ -2002,6 +2060,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='g
 // While a roll is applied: no redraws. While the dice tray is out: show the game as it was before the roll.
 const _render3=render;
 render=function(){if(holdRender)return;if(rolling&&rolling.prev&&view==='game'){const real=S;S=rolling.prev;try{_render3()}finally{S=real}}else _render3()};
+
+document.addEventListener('click',e=>{if(!e.target.closest('[data-n=snd]'))return;ls.set('fd.mute',!muted());if(!muted()){wake();setTimeout(()=>snd('first'),120)}toast(muted()?'Sound effects off':'Sound effects on');render()},true);
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

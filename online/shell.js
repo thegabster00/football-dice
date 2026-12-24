@@ -77,6 +77,7 @@ function meV(){const me=MY(),p=players.find(x=>x.id===me)||{},done=list.filter(g
   ${Object.keys(h2h).length?`<h3 class="sh">Head to head</h3><ul class="list">${Object.entries(h2h).map(([id,r])=>`<li><div class="lr">${av(id)}<span>${esc(pn(id))}</span><b class="pill">${r.w}–${r.l}</b></div></li>`).join('')}</ul>`:''}
   <h3 class="sh">Settings</h3><ul class="list">
   <li><button class="lr" data-o="push">${svg('bell',20)}<span>Turn notifications<small>${notifOn?'On for this device':'Off: tap to turn on'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
+  <li><button class="lr" data-n="snd">${svg('bell',20)}<span>Sound effects<small>${muted()?'Off: tap to turn on':'On'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
   <li><button class="lr" data-o="local">${svg('dice',20)}<span>Switch to Local<small>One device, real dice</small></span><i class="chev">${svg('chev',18)}</i></button></li>
   <li><button class="lr danger" data-o="signout">${svg('person',20)}<span>Sign out</span></button></li></ul>
   <p class="mut center">Football Dice · version ${APPV}</p>`}
@@ -209,7 +210,7 @@ function nudge(ids,msg){const to=[...new Set(ids)].filter(id=>id&&id!==MY());if(
 let nudgeT=null;
 function onNudge(m){clearTimeout(nudgeT);nudgeT=setTimeout(async()=>{ // a burst of nudges (one per roll) becomes one refresh
   if(busy||rolling){nudgeT=setTimeout(()=>onNudge(m),400);return}
-  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const wasMine=myTurn();G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(!wasMine&&myTurn())toast('Your ball!')}}catch(e){}return}
+  if(m.what==='game'&&view==='game'&&G&&G.id===m.game){try{const r=await api(`games?id=eq.${G.id}&select=*`);if(r[0]&&G&&r[0].id===G.id&&r[0].version>G.version&&!busy&&!rolling){const wasMine=myTurn(),old=S&&S.log?S.log.length:0;G=r[0];S=G.state;if(S&&S.chart)C=S.chart;render();if(S&&S.log&&S.log.length>old)playFor(S.log.slice(old));if(!wasMine&&myTurn()){toast('Your ball!');snd('turn',1,1)}}}catch(e){}return}
   if(m.what==='league'&&view==='league'&&L&&L.id===m.league)return openLeague(L.id);
   if(m.what==='friends'){await loadFriends();if(view==='friends'||TABV.includes(view))render();if(view!=='friends'){const inc=incoming().some(f=>f.a===m.from),fr=myFriends().includes(m.from);toast(inc?`${pn(m.from)} sent you a friend request`:fr?`You and ${pn(m.from)} are now friends`:`${pn(m.from)} updated your friendship`)}return}
   if(TABV.includes(view))return refreshAll();
@@ -266,3 +267,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='g
 // While a roll is applied: no redraws. While the dice tray is out: show the game as it was before the roll.
 const _render3=render;
 render=function(){if(holdRender)return;if(rolling&&rolling.prev&&view==='game'){const real=S;S=rolling.prev;try{_render3()}finally{S=real}}else _render3()};
+
+document.addEventListener('click',e=>{if(!e.target.closest('[data-n=snd]'))return;ls.set('fd.mute',!muted());if(!muted()){wake();setTimeout(()=>snd('first'),120)}toast(muted()?'Sound effects off':'Sound effects on');render()},true);
