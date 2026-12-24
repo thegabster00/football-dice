@@ -158,6 +158,32 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .mod.start>button.pri{background:var(--yel);color:#14200f}.mod.start b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase}.mod.start span{font:400 15px Barlow,sans-serif;opacity:.85}
 .rules details.rule{background:var(--panel);border-radius:12px;margin:8px 0;padding:0 14px}.rules summary{font:700 19px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--ink);min-height:50px}
 .rules ul{margin:0 0 12px;padding-left:18px}.rules li{margin:6px 0;line-height:1.45}.hr{display:inline-block;background:var(--yel);color:#14200f;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:5px;vertical-align:1px}
+/* ===== Local home screens: centered card and a floating dock (like Basketball Dice) ===== */
+body.lhome header{justify-content:center;padding:14px 0 10px}body.lhome h1{flex:none;font-size:24px;text-align:center}
+body.lhome .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+body.lhome nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:2px;width:min(520px,calc(100% - 28px));padding:7px;border-radius:30px;background:#06130b;box-shadow:0 10px 28px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.06)}
+body.lhome nav button,body.lhome nav .dsw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:6px 2px;border-radius:24px;background:none;color:#9db8a6;font:600 12px Barlow,sans-serif;text-decoration:none;text-transform:none}
+body.lhome nav button[aria-current=true]{background:var(--yel);color:#14200f}
+body.lhome nav .dsw{color:var(--yel)}
+.setup.home{max-width:1020px;margin:0 auto;padding:18px 20px 20px;border-radius:26px;background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.setup.home .lede{margin:0 0 14px;color:var(--mut)}
+.teams{display:grid;grid-template-columns:1fr;gap:12px}
+.tcard{background:#0a2314;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:14px 16px 16px}
+.tcard .thead{display:flex;align-items:center;gap:10px;margin-bottom:2px}.tcard .thead b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.tcard .thead small{color:var(--mut);font-size:14px}.tcard .thead .lg{font-size:20px;margin:0}
+.tcard .thead span:empty{display:none}
+.setup.home .tcard label{margin:12px 0 6px}
+.swapb{justify-self:center;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border-radius:999px;background:#0a2314;border:1px solid rgba(255,255,255,.1);color:var(--ink);font:700 15px "Barlow Condensed",sans-serif}
+.swapb span{font-size:20px;line-height:1;transform:rotate(90deg)}
+.opts{display:grid;grid-template-columns:1fr;gap:4px 16px}
+.setup.home .kick{width:100%;min-height:58px;margin:18px 0 6px;border-radius:16px;font-size:24px;text-transform:uppercase;letter-spacing:.04em}
+.small{font-size:14px}.center{text-align:center}
+.linkb{background:none;min-height:0;padding:0;color:var(--yel);font:600 14px Barlow,sans-serif;text-decoration:underline}
+/* side by side when there's room (iPad landscape, wide phones) */
+@media(min-width:760px){
+  .teams{grid-template-columns:1fr auto 1fr;align-items:center}
+  .swapb{flex-direction:column;gap:2px;padding:12px 10px;border-radius:18px}.swapb span{transform:none}
+  .opts{grid-template-columns:1.2fr 1fr 1fr}}
 .cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#14200f;padding:10px 16px;border-radius:10px;font-weight:600;z-index:10}
 .scroll{overflow-x:auto}
@@ -473,7 +499,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='42 (Dec 24)';
+const APPV='43 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -993,20 +1019,30 @@ function pastSel(i){const m={};for(const g of H.slice().sort((a,b)=>b.at-a.at))f
 function setup(){
   const lg=H.slice().sort((a,b)=>b.at-a.at)[0],last=lg?lg.names:['Visitor','Home'],lt=lg&&lg.nfl?lg.nfl:['',''];
   const dv=(id,v)=>draft[id]!==undefined?draft[id]:v;
-  const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option><option value="random"${dv('t'+i,lt[i])==='random'?' selected':''}>Surprise me (picked at kickoff)</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button type="button" class="ghost" data-a="rteam" data-v="${i}">Random</button><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span></div>`;
-  app.innerHTML=`<section class="setup"><p>Set up the game, then just tap the square you roll on the Stats Chart. Downs, field position, scoring and stats are worked out for you. The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled.</p>
-  <label for="n0">First team (away, left side)</label><div class="nm-row"><input id="n0" maxlength="16" autocomplete="off" value="${esc(dv('n0',last[0]))}">${pastSel(0)}</div>${pick(0)}
-  <div class="row"><button type="button" class="ghost" data-a="swap">⇅ Swap home and away</button></div>
-  <label for="n1">Second team (home, right side)</label><div class="nm-row"><input id="n1" maxlength="16" autocomplete="off" value="${esc(dv('n1',last[1]))}">${pastSel(1)}</div>${pick(1)}
-  <p class="mut">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
-  <label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · about 20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · about 40 min</button></div>
-  <label for="first">Who won the opening roll (gets the ball first)?</label><select id="first"><option value="0">First team</option><option value="1"${dv('first','0')==='1'?' selected':''}>Second team</option></select>
-  <label for="wx">Weather (just for looks)</label><select id="wx"><option value="random">Random</option>${WXK.map(k=>`<option value="${k}"${dv('wx','random')===k?' selected':''}>${WX[k]}</option>`).join('')}</select>
-  <div class="row"><button class="pri" data-a="start">Kick off</button><button class="ghost" data-a="tab" data-v="chart">Check the Stats Chart</button></div>
-  <p class="mut">App version ${APPV}</p></section>`}
+  const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option><option value="random"${dv('t'+i,lt[i])==='random'?' selected':''}>Surprise me (picked at kickoff)</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button type="button" class="ghost" data-a="rteam" data-v="${i}">Random</button></div>`; // the logo shows in the team card's header
+  const team=i=>`<div class="tcard"><div class="thead"><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span><b>${i?'Home':'Away'}</b><small>${i?'right side':'left side'}</small></div>
+    <label for="n${i}">Name</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(dv('n'+i,last[i]))}">${pastSel(i)}</div>
+    <label for="t${i}">NFL team</label>${pick(i)}</div>`;
+  const fr=dv('first','0');
+  app.innerHTML=`<section class="setup home"><p class="lede">Roll your dice and tap the square. Downs, field position, scoring and stats are worked out for you.</p>
+  <div class="teams">${team(0)}<button type="button" class="swapb" data-a="swap" aria-label="Swap home and away"><span>⇄</span><small>Swap</small></button>${team(1)}</div>
+  <p class="mut small">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
+  <div class="opts">
+    <div><label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · ~20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · ~40 min</button></div></div>
+    <div><label for="first">Gets the ball first</label><select id="first"><option value="0"${fr==='1'?'':' selected'}>Away (won the opening roll)</option><option value="1"${fr==='1'?' selected':''}>Home (won the opening roll)</option></select></div>
+    <div><label for="wx">Weather (just for looks)</label><select id="wx"><option value="random">Random</option>${WXK.map(k=>`<option value="${k}"${dv('wx','random')===k?' selected':''}>${WX[k]}</option>`).join('')}</select></div>
+  </div>
+  <button class="pri kick" data-a="start">Kick off</button>
+  <p class="mut small center">The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled. <button class="linkb" data-a="tab" data-v="chart">Check the Stats Chart</button></p>
+  <p class="mut small center">App version ${APPV}</p></section>`}
+// Dock icons for the home screens.
+function NIC(k){const P={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`}
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
-  document.getElementById('nav').innerHTML=(S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']]:[['game','Setup'],['rec','Records'],['chart','Chart'],['rules','Rules']]).map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`);
+  document.body.classList.toggle('lhome',!S);
+  document.getElementById('nav').innerHTML=S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']].map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`)
+    :[['game','Setup','clip'],['rec','Records','trophy'],['chart','Chart','grid'],['rules','Rules','book']].map(([k,l,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${NIC(i)}<span>${l}</span></button>`).join('')+(window.claude?'':`<a class="dsw" href="online.html">${NIC('people')}<span>Online</span></a>`);
   if(tab==='rules'){app.innerHTML=rulesV(false);wxPaint();return}
   if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
   if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
