@@ -391,10 +391,10 @@ function callNote(dc){if(!dc)return '';const d=1-S.off,b=[];
   return b.length?`<div class="note">${nm(d)} ${b.join(' · ')}</div>`:''}
 function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
   if(rolling)return `<div class="prompt" id="rollbox">${rollHTML()}</div>`;
-  if(S.handoff===me){const tr=S.rr&&S.rr.off===me&&S.to[me]>0;
+  if(S.handoff===me){const tr=S.rr&&rrBy()===me&&S.to[me]>0;
     const nxt=S.names[1-me],why=ph==='kret'||ph==='pret'?`${esc(nxt)} now chooses: fair catch or return. That starts their possession.`:ph==='pat'?`${esc(nxt)} scored: they take the extra point and kick off.`:`${esc(nxt)} takes over from here.`;
     return `<div class="prompt"><p class="big">Your possession is over</p><p class="mut">${why}</p>${recap(6)}
-    <div class="row"><button class="pri" data-o="handoff">Hand the ball to ${esc(S.names[1-me])}</button>${tr?`<button data-o="reroll">Timeout: erase that roll<small> (${S.rr.tos?'2nd in a row = turnover':S.to[me]+' left'})</small></button>`:''}</div></div>`}
+    <div class="row"><button class="pri" data-o="handoff">Hand the ball to ${esc(S.names[1-me])}</button>${tr?`<button data-o="reroll">Timeout: erase that roll<small> (${S.rr.tos&&S.rr.by==null?'2nd in a row = turnover':S.to[me]+' left'})</small></button>`:''}</div></div>`}
   if(ph==='play'){const dc=S.hold?null:dcall(),gl=S.pos>=95,need=fgNeed(100-S.pos),bl=dc&&dc.blitz==='dice',ar=S.audRow;
     let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}</span></div>${callNote(dc)}`;
     if(S.hold)h+=`<div class="note">Holding: ${nm(d)} made you reroll. Roll again; they'll take the reroll or the penalty, whichever is worse for you.</div>`;
@@ -408,7 +408,7 @@ function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
       <button data-o="tab" data-v="trick" ${S.trick[o]?'':'disabled'}>Trick play<small> ${S.trick[o]} left</small></button>
       <button class="ghost" data-o="aud" ${S.aud[o]&&!(dc&&dc.aud&&false)?'':'disabled'}>Audible<small> ${S.aud[o]} left</small></button>
       <button class="ghost" data-o="hint" ${S.hint[o]?'':'disabled'}>Coach hint<small> ${S.hint[o]} left</small></button>`}
-      ${S.rr&&S.rr.off===o&&S.to[o]>0&&!S.hold?`<button class="ghost" data-o="reroll">Timeout: erase last roll<small> ${S.rr.tos?'2nd in a row = turnover':S.to[o]+' left'}</small></button>`:''}
+      ${S.rr&&rrBy()===o&&S.to[o]>0&&!S.hold?`<button class="ghost" data-o="reroll">Timeout: erase last roll<small> ${S.rr.tos?'2nd in a row = turnover':S.to[o]+' left'}</small></button>`:''}
       ${S.score[o]>S.score[d]&&left(d)===0?`<button class="ghost" data-o="kneel">Kneel it out</button>`:''}</div></div>`;
     if(gtab==='trick')h=h.replace(/<div class="prompt"><p class="big">Roll[\s\S]*$/,'')+`<div class="prompt"><p class="big">Trick play · ${S.trick[o]} left</p><div class="tk">
       <button data-o="trick" data-v="qb"><b>QB sneak</b><span>White die: 2–6 gains 1 yard, 1 is stopped</span></button>

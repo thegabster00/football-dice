@@ -499,7 +499,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='47 (Dec 24)';
+const APPV='48 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -513,6 +513,7 @@ const nm=t=>esc(S.names[t]);
 const ord=n=>['1st','2nd','3rd','4th'][n-1]||n+'th';
 const yl=p=>p===50?'50':p<50?'own '+p:'opp '+(100-p);
 const snap=()=>{const x=JSON.parse(JSON.stringify(S));x.rr=null;return x};
+const rrBy=()=>S&&S.rr?(S.rr.by!=null?S.rr.by:S.rr.off):-1;
 let save=()=>{};
 function log(t,team,k){S.log.push({t,team,k:k||''})}
 // Dice log: every roll entered, by the team that rolled it. w = white die (1-6), g = green dice (1-12), sq = chart squares.
@@ -685,14 +686,14 @@ function acceptHold(){
   S.pos-=l;s.pen++;s.peny+=l;S.tos=false;S.hold=null;S.phase='play';S.down++;
   if(S.down>4){log(`${pre}: offensive holding −${l}, turnover on downs`,o,'bad');turnover('dn');return}
   log(`${pre}: offensive holding, −${l}`,o,'bad')}
-function ret(full){
+function ret(full,before){
   const v=T(full);
   const k=S.off,r=1-k,s=S.st[r],sp=S.spot,what=S.kind==='ko'?'kick return':S.kind==='free'?'free kick return':'punt return';S.rr=null;s.rn=(s.rn||0)+1;
   if(v==='TO'){s.tov++;log(`${S.names[r]} ${what}: TO, automatic turnover`,r,'bad');if(endPoss(r))return;startPoss(k,100-sp);return}
   if(v==='FUM'){S.fctx='ret';S.phase='fum';return}
   if(v==='HOLD'||v==='FS'){const l=Math.min(v==='HOLD'?10:5,Math.floor(sp/2));s.pen++;s.peny+=l;log(`${S.names[r]} ${what}: ${words(v).toLowerCase()}, −${l}`,r,'bad');startPoss(r,sp-l);return}
   if(v==='TD'){s.ret+=100-sp;log(`${S.names[r]} ${what}: TOUCHDOWN from ${yl(sp)}`,r,'score');td(r);return}
-  if(v==='P6'){log(`${S.names[r]} ${what}: picked off, ${S.names[k]} return it for a touchdown`,k,'score');defTD(r);return}
+  if(v==='P6'){log(`${S.names[r]} ${what}: picked off, ${S.names[k]} return it for a touchdown`,k,'score');defTD(r);if(before){before.by=r;S.rr=before}return}
   let n=v==='NG'?0:v==='HDG'?Math.max(1,Math.ceil((100-sp)/2)):v==='1ST'?10:+v;if(sp+n>100||sp+n<0)n=0;
   if(n<0&&sp+n===0){s.ret+=n;safety(r,`${S.names[r]} ${what}: ${-n} yd loss`);return}
   s.ret+=n;
@@ -704,7 +705,7 @@ const A={
   cell(r,c){
     const v=C.p[r][c];if(v===''){edit(r,c,true);return}
     const sq=(r+1)+'-'+(c+1);
-    if(S.phase==='kret'||S.phase==='pret'){act(()=>{dz(1-S.off,r+1,c+1,sq);ret(v)});return}
+    if(S.phase==='kret'||S.phase==='pret'){act(()=>{const b=snap();dz(1-S.off,r+1,c+1,sq);ret(v,b)});return}
     if(S.phase!=='play')return;
     if(S.hold){act(()=>{dz(S.off,r+1,c+1,sq);S.hold.v=v;S.phase='holdrr'});return}
     act(()=>{S.rr=snap();dz(S.off,r+1,c+1,sq);scrim(v)})},
@@ -753,7 +754,8 @@ const A={
     log(`${S.names[k]} onside kick failed: ${S.names[r]} ball at the 50`,k,'bad');startPoss(r,50)})},
   concede(){act(()=>{log(`${S.names[S.off]} decline the onside kick`,S.off);S.last=false;finish()})},
   kneel(){act(()=>{const o=S.off;S.poss[o]++;log(`${S.names[o]} kneel it out`,o);finish()})},
-  reroll(){act(()=>{const r=S.rr,o=r.off,clock=S.clock,was=r.tos;S=r;S.clock=clock;S.rr=null;S.to[o]--;S.st[o].tou++;
+  reroll(){act(()=>{const r=S.rr,o=r.by!=null?r.by:r.off,clock=S.clock,was=r.tos,isRet=r.by!=null;delete r.by;S=r;S.clock=clock;S.rr=null;S.to[o]--;S.st[o].tou++;
+    if(isRet){log(`${S.names[o]} timeout: Pick 6 erased, roll the return again`,o);return}
     if(was){log(`${S.names[o]} second timeout in a row: turnover`,o,'bad');S.tos=false;turnover('to');return}
     S.tos=true;log(`${S.names[o]} timeout: last roll erased, replay ${ord(S.down)} down`,o)})},
   blz(t){act(()=>{S.blz[t]--;S.st[t].bz++;log(`${S.names[t]} blitz`,t)})},
@@ -924,11 +926,11 @@ function side(t){
       <button class="ghost" data-a="hint" ${hn?'':'disabled'}>Coach hint${k(0,hn)}</button>`}
     else b+=`<button class="ghost" data-a="blz" data-v="${t}" ${S.blz[t]?'':'disabled'}>Blitz${k(0,S.blz[t])}</button>
       <button class="ghost" data-a="aud" data-v="${t}" ${S.aud[t]?'':'disabled'}>Audible${k(0,S.aud[t])}</button>`;
-    if(S.rr&&S.rr.off===t&&S.to[t]>0&&!S.hold)b+=`<button data-a="reroll">Timeout: erase last roll<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`}
+    if(S.rr&&rrBy()===t&&S.to[t]>0&&!S.hold)b+=`<button data-a="reroll">Timeout: erase last roll<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`}
   // Right after throwing a Pick 6 (before the extra point) the thrower can still call timeout to erase it.
-  if(ph==='pat'&&S.rr&&S.rr.off===t&&t!==S.off&&S.to[t]>0)b+=`<button data-a="reroll">Timeout: erase the Pick 6<small>${S.rr.tos?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`;
+  if(ph==='pat'&&S.rr&&rrBy()===t&&t!==S.off&&S.to[t]>0)b+=`<button data-a="reroll">Timeout: erase the Pick 6<small>${S.rr.tos&&S.rr.by==null?'2nd in a row = turnover':S.to[t]+' left'}</small></button>`;
   // The defense can challenge the offense's last roll (including a touchdown, before the extra point).
-  if(S.rr&&S.flag&&S.flag[t]&&S.off===S.rr.off&&t===1-S.off&&(ph==='play'||ph==='pat')&&!S.hold)
+  if(S.rr&&S.flag&&S.flag[t]&&S.off===rrBy()&&t===1-S.off&&(ph==='play'||ph==='pat')&&!S.hold)
     b+=`<button class="flag" data-a="chal" ${S.to[t]?'':'disabled'}>Challenge flag<small>${S.to[t]?'5–6 overturns the last play':'needs a timeout'}</small></button>`;
   return `<aside class="side ${t?'r':'l'}${isO&&ph==='play'?' on':''}" aria-label="${me} calls"><h3><span>${logo(S.nfl&&S.nfl[t])} ${me}</span><small>${ph==='play'?(isO?'Offense':'Defense'):''}</small></h3>${b||'<p class="mut">Nothing to call right now.</p>'}</aside>`}
 function panel(){
@@ -1598,10 +1600,10 @@ function callNote(dc){if(!dc)return '';const d=1-S.off,b=[];
   return b.length?`<div class="note">${nm(d)} ${b.join(' · ')}</div>`:''}
 function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
   if(rolling)return `<div class="prompt" id="rollbox">${rollHTML()}</div>`;
-  if(S.handoff===me){const tr=S.rr&&S.rr.off===me&&S.to[me]>0;
+  if(S.handoff===me){const tr=S.rr&&rrBy()===me&&S.to[me]>0;
     const nxt=S.names[1-me],why=ph==='kret'||ph==='pret'?`${esc(nxt)} now chooses: fair catch or return. That starts their possession.`:ph==='pat'?`${esc(nxt)} scored: they take the extra point and kick off.`:`${esc(nxt)} takes over from here.`;
     return `<div class="prompt"><p class="big">Your possession is over</p><p class="mut">${why}</p>${recap(6)}
-    <div class="row"><button class="pri" data-o="handoff">Hand the ball to ${esc(S.names[1-me])}</button>${tr?`<button data-o="reroll">Timeout: erase that roll<small> (${S.rr.tos?'2nd in a row = turnover':S.to[me]+' left'})</small></button>`:''}</div></div>`}
+    <div class="row"><button class="pri" data-o="handoff">Hand the ball to ${esc(S.names[1-me])}</button>${tr?`<button data-o="reroll">Timeout: erase that roll<small> (${S.rr.tos&&S.rr.by==null?'2nd in a row = turnover':S.to[me]+' left'})</small></button>`:''}</div></div>`}
   if(ph==='play'){const dc=S.hold?null:dcall(),gl=S.pos>=95,need=fgNeed(100-S.pos),bl=dc&&dc.blitz==='dice',ar=S.audRow;
     let h=`<div class="sit"><b>${nm(o)} ball · ${ord(S.down)} & ${S.tgt>=100?'Goal':S.tgt-S.pos}</b><span>at ${yl(S.pos)}</span></div>${callNote(dc)}`;
     if(S.hold)h+=`<div class="note">Holding: ${nm(d)} made you reroll. Roll again; they'll take the reroll or the penalty, whichever is worse for you.</div>`;
@@ -1615,7 +1617,7 @@ function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
       <button data-o="tab" data-v="trick" ${S.trick[o]?'':'disabled'}>Trick play<small> ${S.trick[o]} left</small></button>
       <button class="ghost" data-o="aud" ${S.aud[o]&&!(dc&&dc.aud&&false)?'':'disabled'}>Audible<small> ${S.aud[o]} left</small></button>
       <button class="ghost" data-o="hint" ${S.hint[o]?'':'disabled'}>Coach hint<small> ${S.hint[o]} left</small></button>`}
-      ${S.rr&&S.rr.off===o&&S.to[o]>0&&!S.hold?`<button class="ghost" data-o="reroll">Timeout: erase last roll<small> ${S.rr.tos?'2nd in a row = turnover':S.to[o]+' left'}</small></button>`:''}
+      ${S.rr&&rrBy()===o&&S.to[o]>0&&!S.hold?`<button class="ghost" data-o="reroll">Timeout: erase last roll<small> ${S.rr.tos?'2nd in a row = turnover':S.to[o]+' left'}</small></button>`:''}
       ${S.score[o]>S.score[d]&&left(d)===0?`<button class="ghost" data-o="kneel">Kneel it out</button>`:''}</div></div>`;
     if(gtab==='trick')h=h.replace(/<div class="prompt"><p class="big">Roll[\s\S]*$/,'')+`<div class="prompt"><p class="big">Trick play · ${S.trick[o]} left</p><div class="tk">
       <button data-o="trick" data-v="qb"><b>QB sneak</b><span>White die: 2–6 gains 1 yard, 1 is stopped</span></button>
