@@ -230,7 +230,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='45 (Dec 24)';
+const APPV='46 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -765,16 +765,29 @@ function totals(){const m={};
   // Show the spelling used most often (games are newest first, so ties go to the latest).
   for(const a of Object.values(m))a.name=Object.entries(a.sp).sort((x,y)=>y[1]-x[1])[0][0];
   return Object.values(m).sort((a,b)=>b.w-a.w||b.pts/b.gp-a.pts/a.gp)}
+/* ---------- hours logged (as in Basketball Dice) ----------
+   Counts only while the app is open on a screen that's on (Local and Multiplayer together). If the device sleeps, timers stop,
+   and any gap longer than a few ticks is thrown away instead of being counted when it wakes. */
+const today=()=>new Date().toLocaleDateString('en-CA'),TICK=5000;
+let seenT=0;
+const timeLog=()=>{const t=ls.get('fd.time');return t&&t.ms>=0?t:{ms:0,since:Date.now(),day:today(),dms:0}};
+function tick(){const now=Date.now(),d=now-seenT,on=document.visibilityState==='visible';
+  if(seenT&&d>0&&d<TICK*3){const t=timeLog();if(t.day!==today()){t.day=today();t.dms=0}t.ms+=d;t.dms+=d;ls.set('fd.time',t)}
+  seenT=on?now:0;const e=document.getElementById('hrs');if(e&&on)e.innerHTML=hours()}
+const hm=ms=>{const m=Math.floor(ms/60000);return m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`};
+const hours=()=>{const t=timeLog();return `<div><b>${hm(t.ms)}</b><span>total since ${day(t.since)}</span></div><div><b>${hm(t.day===today()?t.dms:0)}</b><span>today</span></div>`};
+const hoursv=()=>`<h3>Hours logged</h3><div class="card hrs"><div class="kp" id="hrs" style="margin:0">${hours()}</div><p class="mut" style="margin:10px 0 0;font-size:14px">Counts while the app is open on this device, Local and Multiplayer together. It stops when the screen is off or you switch apps.</p></div>`;
+document.addEventListener('visibilitychange',tick);addEventListener('pagehide',()=>{tick();seenT=0});addEventListener('pageshow',tick);setInterval(tick,TICK);
 function recordsv(){
   const years=[...new Set(H.map(g=>String(new Date(g.at).getFullYear())))].sort().reverse();
-  if(!H.length)return `<div class="prompt"><p class="big">No finished games yet</p><p>Play a game to the final whistle and it's saved here automatically. Each team name keeps its own all-time stats, so use the same name every time (like your first name).</p></div>`;
+  if(!H.length)return `<div class="prompt"><p class="big">No finished games yet</p><p>Play a game to the final whistle and it's saved here automatically. Each team name keeps its own all-time stats, so use the same name every time (like your first name).</p></div>`+hoursv();
   const T=totals(),gl=games();
   let h=`<div class="row"><label for="yr" class="sr">Show</label><select id="yr" class="sel"><option value="all"${yr==='all'?' selected':''}>All time</option>${years.map(y=>`<option value="${y}"${yr===y?' selected':''}>${y} season</option>`).join('')}</select></div>`;
   const sel=who&&T.find(a=>key(a.name)===who);
   if(sel)h+=detail(sel);
   h+=`<h3>Standings · tap a name</h3><div class="scroll"><table class="lb"><thead><tr><th>Name</th><th>GP</th><th>W–L</th><th>Pts/G</th><th>Opp/G</th><th>Yds/G</th><th>TD</th><th>TO/G</th><th>FG</th></tr></thead><tbody>${T.map(a=>`<tr data-a="who" data-v="${esc(key(a.name))}" class="${sel&&key(sel.name)===key(a.name)?'on':''}"><td>${logo(a.nfl)} ${esc(a.name)}</td><td>${a.gp}</td><td>${a.w}–${a.l}</td><td>${pg(a.pts,a.gp)}</td><td>${pg(a.opp,a.gp)}</td><td>${pg(a.st.yds,a.gp)}</td><td>${a.st.td}</td><td>${pg(a.st.tov+a.st.dn,a.gp)}</td><td>${a.st.fgm}/${a.st.fga}</td></tr>`).join('')}</tbody></table></div>`;
   h+=`<h3>Game history</h3><ul class="gl">${gl.map(g=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)}${g.ot?' · OT':''}</span><b>${logo(g.nfl&&g.nfl[0])} ${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])} ${logo(g.nfl&&g.nfl[1])}</b></button></li>`).join('')}</ul>`;
-  return h+`<h3>Backup</h3><p class="mut">Records live on this device only. Save a backup file now and then; restoring one adds any games this device doesn't have.</p><div class="row"><button class="ghost" data-a="exp">Save backup file</button><label class="btn ghost" for="imp">Restore from backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>`}
+  return h+hoursv()+`<h3>Backup</h3><p class="mut">Records live on this device only. Save a backup file now and then; restoring one adds any games this device doesn't have.</p><div class="row"><button class="ghost" data-a="exp">Save backup file</button><label class="btn ghost" for="imp">Restore from backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>`}
 function detail(a){const s=a.st,n=a.gp,ga=a.st.tov+a.st.dn;
   const rows=[['Points',a.pts],['Points allowed',a.opp],['Total yards',s.yds],['Plays',s.pl],['First downs',s.fd],['Touchdowns',s.td],['Turnovers',s.tov],['Turnovers on downs',s.dn],['Field goals made',s.fgm],['Missed field goals',s.fga-s.fgm],['Extra points made',s.xpm],['Two-point tries made',s.tpm],['Punts',s.pu],['Return yards',s.ret],['Penalty yards',s.peny],['Big plays (10+)',s.big],['Timeouts used',s.tou],['Blitzes',s.bz],['Audibles',s.au],['Coach hints',s.hn||0],['Trick plays',s.tk||0],['Safeties',s.sf||0]];
   const pct=(x,y)=>y?Math.round(100*x/y)+'%':'–';

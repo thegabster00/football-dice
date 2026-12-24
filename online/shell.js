@@ -75,6 +75,7 @@ function meV(){const me=MY(),p=players.find(x=>x.id===me)||{},done=list.filter(g
   return `<div class="card prof">${av(me)}<span><b>${esc(p.display||'')}</b><small>@${esc(p.username||'')}</small></span></div>
   <div class="stats3"><div><b>${W}–${fin.length-W}</b><span>Record</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pf,0),fin.length)}</b><span>Points / game</span></div><div><b>${pg(fin.reduce((a,x)=>a+x.pa,0),fin.length)}</b><span>Allowed / game</span></div></div>
   ${Object.keys(h2h).length?`<h3 class="sh">Head to head</h3><ul class="list">${Object.entries(h2h).map(([id,r])=>`<li><div class="lr">${av(id)}<span>${esc(pn(id))}</span><b class="pill">${r.w}–${r.l}</b></div></li>`).join('')}</ul>`:''}
+  ${hoursv().replace('<h3>','<h3 class="sh">')}
   <h3 class="sh">Settings</h3><ul class="list">
   <li><button class="lr" data-o="push">${svg('bell',20)}<span>Turn notifications<small>${notifOn?'On for this device':'Off: tap to turn on'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
   <li><button class="lr" data-n="snd">${svg('bell',20)}<span>Sound effects<small>${muted()?'Off: tap to turn on':'On'}</small></span><i class="chev">${svg('chev',18)}</i></button></li>
