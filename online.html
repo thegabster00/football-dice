@@ -499,7 +499,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='44 (Dec 24)';
+const APPV='45 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -525,7 +525,7 @@ const muted=()=>!!ls.get('fd.mute');
 function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new (window.AudioContext||window.webkitAudioContext)();
     nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   if(ac.state!=='running')ac.resume().catch(()=>{});
-  if(!crowdB){crowdB={};['h','a'].forEach((k,i)=>setTimeout(()=>{if(!crowdB[k])crowdB[k]=crowdBuf(k==='h',3.4)},400+i*300))}}catch(e){ac=null}}
+}catch(e){ac=null}}
 addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
 // The crowd: clapping over a warm roar that swells and settles (no made-up voices: they sound eerie).
 // The home crowd is big and bright; the away fans are a smaller, distant group.
@@ -535,11 +535,8 @@ function crowdBuf(home,sec){const sr=22050,n=Math.floor(sr*sec),b=ac.createBuffe
   for(let f=0,F=home?60:12;f<F;f++){const gap=.17+R()*.11,vol=(.25+R()*.75)*(home?.55:.9),tone=.3+R()*.45;for(let t=.05+R()*.45;t<sec-.1;t+=gap*(.9+R()*.2)){const at=Math.floor(t*sr),g=vol*swell(t);let lo=0,hp=0;for(let i=0;i<360&&at+i<n;i++){const w=R()*2-1;lo+=tone*(w-lo);hp+=.09*(lo-hp);d[at+i]+=(lo-hp)*g*Math.exp(-i/62)}}}
   let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=pk||1;return b}
 // team 1 is home. level: how big the moment is. win: three overlapping waves at the final whistle.
-function cheer(team,level=1,win,delay=0){if(window.__sndLog)window.__sndLog.push('cheer:'+(team===1?'home':'away'));if(!ac||muted()||document.visibilityState!=='visible')return;
-  try{const home=team===1,key=home?'h':'a';crowdB=crowdB||{};if(!crowdB[key])crowdB[key]=crowdBuf(home,3.4);
-    const t=ac.currentTime+.05+delay;if(crowdN){crowdN.gain.cancelScheduledValues(t);crowdN.gain.setTargetAtTime(0,t,.12)}
-    const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=home?6500:2600;g.gain.value=(home?.24:.12)*level;f.connect(g);g.connect(ac.destination);crowdN=g;
-    for(const at of win?[0,1.1,2.3]:[0]){const s=ac.createBufferSource();s.buffer=crowdB[key];s.playbackRate.value=.97+Math.random()*.06;s.connect(f);s.start(t+at)}}catch(e){}}
+// Big moments get a bright rising chime (no crowd). level: how big the moment is; win: the final whistle.
+function cheer(team,level=1,win,delay=0){if(window.__sndLog)window.__sndLog.push('chime');snd(level>=1.1?'score':level>=.8?'score3':'score2',1,delay+(win?1.3:0))}
 function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac||muted()||document.visibilityState!=='visible')return;
   try{const t=ac.currentTime+.01+delay;
     const env=(v,a,d,s=t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*vol),s+a);g.gain.exponentialRampToValueAtTime(.0001,s+a+d);g.connect(ac.destination);return g};
@@ -554,6 +551,9 @@ function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac|
     else if(n==='final'){blast(t,.16);blast(t+.24,.16);blast(t+.48,.62)}                                    // three blasts: game over
     else if(n==='clack'){noise('bandpass',2600,1800,1.2,.28,.002,.05);tone('triangle',900,760,.09,.002,.06)} // a die landing
     else if(n==='coin'){[2637,3951,5274].forEach((f,i)=>tone('sine',f,f*.998,.07/(i+1),.003,.9-i*.2))}       // a coin's ring
+    else if(n==='score'){[523,659,784,1047].forEach((f,i)=>{tone('triangle',f,f,.24,.008,i===3?.7:.22,t+i*.1);tone('sine',f*2,f*2,.05,.008,i===3?.5:.15,t+i*.1)})}   // touchdown: four rising notes
+    else if(n==='score3'){[587,740,880].forEach((f,i)=>tone('triangle',f,f,.2,.008,i===2?.55:.2,t+i*.1))}       // field goal, onside recovery, safety
+    else if(n==='score2'){[659,880].forEach((f,i)=>tone('triangle',f,f,.17,.008,i===1?.4:.18,t+i*.1))}            // extra point or two-point try
     else if(n==='turn'){[523,659,784].forEach((f,i)=>tone('triangle',f,f,.1,.01,.35,t+i*.11))}               // it's your ball
   }catch(e){}}
 // One sound per play, from what the play-by-play says (the biggest moment wins, so it never gets noisy).
