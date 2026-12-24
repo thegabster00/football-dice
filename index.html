@@ -230,7 +230,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='46 (Dec 24)';
+const APPV='47 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -250,29 +250,39 @@ function log(t,team,k){S.log.push({t,team,k:k||''})}
 const DZ=()=>({w:[0,0,0,0,0,0],g:[0,0,0,0,0,0,0,0,0,0,0,0],sq:{}});
 function dz(t,w,g,sq){S.dice=S.dice||[DZ(),DZ()];const d=S.dice[t];if(w)d.w[w-1]++;if(g)d.g[g-1]++;if(sq)d.sq[sq]=(d.sq[sq]||0)+1}
 /* ---------- sound effects: made in the browser, no files (same approach and tuning as Basketball Dice) ---------- */
-let ac=null,nz=null,crowdB=null,crowdN=null;
+let ac=null,nz=null;
 const muted=()=>!!ls.get('fd.mute');
+// Real recordings (public domain, credits on the Rules tab). takes: where each version starts, in seconds; len: how long it
+// runs; gain evens them out. Until a file has loaded, the made-in-the-browser version below plays instead.
+const REC={whistleS:{f:'sounds/whistle.mp3',takes:[0],len:.56,gain:.17},whistleL:{f:'sounds/whistle.mp3',takes:[1.02],len:.92,gain:.16},
+  kick:{f:'sounds/kick.mp3',takes:[0,1],len:.43,gain:.6},hit:{f:'sounds/hit.mp3',takes:[0],len:.34,gain:.42,vary:.1},
+  dice:{f:'sounds/dice.mp3',takes:[0,1,2,3],len:.52,gain:.5},coin:{f:'sounds/coin.mp3',takes:[0],len:.85,gain:.8},
+  horn:{f:'sounds/horn.mp3',takes:[0],len:2.75,gain:.3},trombone:{f:'sounds/trombone.mp3',takes:[0],len:4.7,gain:.34},drums:{f:'sounds/drums.mp3',takes:[0],len:3.2,gain:.42}};
+function loadRec(c){const files={};for(const r of Object.values(REC))(files[r.f]=files[r.f]||[]).push(r);
+  return Promise.all(Object.entries(files).map(([f,rs])=>fetch(f).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>c.decodeAudioData(b,y,n))).then(b=>rs.forEach(r=>r.b=b)).catch(()=>{})))}
 // iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets your own music keep playing.
 function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new (window.AudioContext||window.webkitAudioContext)();
-    nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;if(!window.claude)loadRec(ac)}
   if(ac.state!=='running')ac.resume().catch(()=>{});
 }catch(e){ac=null}}
 addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
-// The crowd: clapping over a warm roar that swells and settles (no made-up voices: they sound eerie).
-// The home crowd is big and bright; the away fans are a smaller, distant group.
-function crowdBuf(home,sec){const sr=22050,n=Math.floor(sr*sec),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),R=Math.random;
-  const swell=t=>Math.min(1,t/.28)*(t<1.3?1:Math.pow(Math.max(0,1-(t-1.3)/(sec-1.3)),1.4));
-  for(const [f,q,g] of [[700,.9,.3],[1300,.88,.34],[2600,.82,.3]]){const c=2*q*Math.cos(2*Math.PI*f/sr),r=q*q;let a=0,b1=0,rip=1,to=1;for(let i=0;i<n;i++){if(i%1100===0)to=.75+R()*.5;rip+=(to-rip)*.0012;const y=(R()*2-1)*(1-q)*2.2+c*a-r*b1;b1=a;a=y;d[i]+=y*g*rip*swell(i/sr)}}
-  for(let f=0,F=home?60:12;f<F;f++){const gap=.17+R()*.11,vol=(.25+R()*.75)*(home?.55:.9),tone=.3+R()*.45;for(let t=.05+R()*.45;t<sec-.1;t+=gap*(.9+R()*.2)){const at=Math.floor(t*sr),g=vol*swell(t);let lo=0,hp=0;for(let i=0;i<360&&at+i<n;i++){const w=R()*2-1;lo+=tone*(w-lo);hp+=.09*(lo-hp);d[at+i]+=(lo-hp)*g*Math.exp(-i/62)}}}
-  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=pk||1;return b}
-// team 1 is home. level: how big the moment is. win: three overlapping waves at the final whistle.
-// Big moments get a bright rising chime (no crowd). level: how big the moment is; win: the final whistle.
-function cheer(team,level=1,win,delay=0){if(window.__sndLog)window.__sndLog.push('chime');snd(level>=1.1?'score':level>=.8?'score3':'score2',1,delay+(win?1.3:0))}
 function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac||muted()||document.visibilityState!=='visible')return;
   try{const t=ac.currentTime+.01+delay;
     const env=(v,a,d,s=t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*vol),s+a);g.gain.exponentialRampToValueAtTime(.0001,s+a+d);g.connect(ac.destination);return g};
     const tone=(type,f0,f1,v,a,d,s=t)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,s);o.frequency.exponentialRampToValueAtTime(f1,s+a+d);o.connect(env(v,a,d,s));o.start(s);o.stop(s+a+d+.05)};
     const noise=(type,f0,f1,q,v,a,d,s=t)=>{const b=ac.createBufferSource(),f=ac.createBiquadFilter();b.buffer=nz;b.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,s);f.frequency.exponentialRampToValueAtTime(f1,s+a+d);b.connect(f);f.connect(env(v,a,d,s));b.start(s,Math.random()*.5);b.stop(s+a+d+.05)};
+    const R=(k,at=t,v=1)=>{const r=REC[k];if(!r||!r.b)return false;let i=Math.floor(Math.random()*r.takes.length);if(r.takes.length>1&&i===r.last)i=(i+1)%r.takes.length;r.last=i;
+      const b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;if(r.vary)b.playbackRate.value=1-r.vary+Math.random()*r.vary*2;g.gain.value=r.gain*v*vol;b.connect(g);g.connect(ac.destination);b.start(at,r.takes[i],r.len);return true};
+    if(n==='whistle'&&R('whistleS')&&R('whistleL',t+.42))return;        // a short blast, then a long one
+    if(n==='flag'&&R('whistleS'))return;
+    if(n==='final'&&R('whistleS')&&R('whistleS',t+.5)&&R('whistleL',t+1))return;
+    if(n==='kick'&&R('kick')){tone('sine',120,50,.08,.004,.16);return}     // the boot, with a little extra body
+    if(n==='thud'&&R('hit'))return;
+    if(n==='coin'&&R('coin'))return;
+    if(n==='dice'){if(!R('dice'))snd('clack',1,delay);return}
+    if(n==='horn'){if(!R('horn'))snd('score',1,delay);return}
+    if(n==='trombone'){if(!R('trombone'))snd('flag',.8,delay);return}
+    if(n==='drums'){R('drums');return}
     const blast=(s,d,v=.26)=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=env(v,.01,d,s);o.type='triangle';o.frequency.value=2750;l.frequency.value=34;lg.gain.value=190;l.connect(lg);lg.connect(o.frequency);o.connect(g);o.start(s);l.start(s);o.stop(s+d+.1);l.stop(s+d+.1);noise('bandpass',2800,2700,6,v*.45,.01,d,s)};
     if(n==='kick'){tone('sine',150,52,.42,.004,.22);noise('lowpass',1500,220,.7,.32,.002,.07)}                 // boot on the ball
     else if(n==='thud'){tone('sine',105,48,.32,.004,.16);noise('lowpass',900,180,.7,.22,.002,.09)}           // pads meeting: a soft tackle
@@ -288,22 +298,24 @@ function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac|
     else if(n==='turn'){[523,659,784].forEach((f,i)=>tone('triangle',f,f,.1,.01,.35,t+i*.11))}               // it's your ball
   }catch(e){}}
 // One sound per play, from what the play-by-play says (the biggest moment wins, so it never gets noisy).
-function playFor(entries){if(!entries||!entries.length||muted())return;const T=entries.map(e=>e.t).join(' | '),tm=re=>{const e=entries.slice().reverse().find(x=>re.test(x.t));return e?e.team:null};
-  if(/Final whistle/.test(T)){snd('final');const w=tm(/Final whistle/);cheer(w==null?1:w,1.1,true,.5);return}
-  if(/PICK 6|return it for a touchdown/.test(T)){snd('whistle');cheer(tm(/PICK 6|return it for a touchdown/),1.2,false,.35);return}
-  if(/TOUCHDOWN/.test(T)){cheer(tm(/TOUCHDOWN/),1.2);return}
-  if(/SAFETY/.test(T)){snd('whistle');cheer(tm(/SAFETY/),.8,false,.4);return}
-  if(/Field goal .*GOOD/.test(T)){snd('kick');cheer(tm(/Field goal .*GOOD/),.8,false,.3);return}
-  if(/onside kick: RECOVERED/.test(T)){cheer(tm(/onside kick: RECOVERED/),.9);return}
+function playFor(entries){if(!entries||!entries.length||muted())return;const T=entries.map(e=>e.t).join(' | ');
+  if(/Final whistle/.test(T)){snd('final');snd('horn',1,1.9);return}                                // three whistles, then the horn
+  if(/PICK 6|return it for a touchdown/.test(T)){snd('whistle');snd('horn',1,.9);return}
+  if(/TOUCHDOWN/.test(T)){snd('horn');return}                                                       // stadium air horn
+  if(/SAFETY/.test(T)){snd('whistle');snd('score3',1,.9);return}
+  if(/Field goal .*GOOD/.test(T)){snd('kick');snd('score3',1,.35);return}
+  if(/onside kick: RECOVERED/.test(T)){snd('kick');snd('score3',1,.35);return}
   if(/FUMBLE|INTERCEPTED|picked off|fumble on the return|fake punt stopped|turnover|BLOCKED/.test(T)){snd('whistle');return}
-  if(/Field goal .*MISSED|Extra point MISSED/.test(T)){snd('kick');snd('flag',.8,.35);return}
-  if(/Extra point GOOD|Two-point try GOOD/.test(T)){snd('kick');cheer(tm(/Extra point GOOD|Two-point try GOOD/),.5,false,.25);return}
+  if(/Field goal .*MISSED|Extra point MISSED/.test(T)){snd('kick');snd('trombone',1,.45);return}    // wah wah wah waaah
+  if(/Two-point try NO GOOD/.test(T)){snd('thud');snd('trombone',1,.35);return}
+  if(/Extra point GOOD/.test(T)){snd('kick');snd('score2',1,.3);return}
+  if(/Two-point try GOOD/.test(T)){snd('thud');snd('score2',1,.2);return}
   if(/holding|false start/i.test(T)){snd('flag');return}
-  if(/first down/.test(T)){snd('thud');snd('first',1,.12);return}
+  if(/first down/.test(T)){snd('thud');snd('first',1,.15);return}
   if(/kick off|punt \d+|free kick|touchback/.test(T)){snd('kick');return}
   if(/: [+−-]?\d+|no gain/.test(T))snd('thud')}
 // For automated checks and recording the sounds.
-window.__fdSnd={snd:(...a)=>snd(...a),cheer:(...a)=>cheer(...a),playFor:e=>playFor(e),use(c){ac=c;nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;crowdB=null;crowdN=null}};
+window.__fdSnd={snd:(...a)=>snd(...a),playFor:e=>playFor(e),use(c,rec){ac=c;nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;for(const r of Object.values(REC))delete r.b;return rec?loadRec(c):Promise.resolve()}};
 function act(fn){const n0=S?S.log.length:0;undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party();if(!window.__fdOnline&&S&&S.log.length>n0)playFor(S.log.slice(n0))}
 function party(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -516,7 +528,7 @@ const A={
   rteam(i){const o=document.getElementById('t'+(1-i)).value,opts=TEAMS.map(t=>t[0]).filter(a=>a!==o),ab=opts[Math.floor(Math.random()*opts.length)],s=document.getElementById('t'+i);
     s.value=ab;draft['t'+i]=ab;document.getElementById('lp'+i).innerHTML=logo(ab,'big')},
   wx(){S.wx=WXK[(WXK.indexOf(S.wx||'clear')+1)%WXK.length];save();render()},
-  start(){const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
+  start(){snd('drums');const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
     CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];
     const w=document.getElementById('wx').value;S.nfl=[document.getElementById('t0').value,document.getElementById('t1').value];
     for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?WXK[Math.floor(Math.random()*WXK.length)]:w;draft={};
@@ -742,7 +754,7 @@ function rulesV(online){const sec=(t,b)=>`<details class="rule"${t==='The basics
   ${sec('Our extras',ul([house('<b>Coach hint</b> (2 per game): shows your odds of a first down or touchdown, of losing the ball, and your average gain for each way to roll, plus the best row if you audible.'),house('<b>Trick plays</b> (3 per game): QB sneak (white die 2–6 gains a yard, 1 is stopped); Hail Mary (two green dice: 11–12 touchdown, 2–3 intercepted, anything else incomplete); fake punt, 4th down only (white die 5–6 moves the chains, otherwise a turnover at the spot).'),house('<b>Challenge flag</b> (1 per game): the defense can challenge the offense’s last roll, touchdowns included, before the extra point. White die 5–6 overturns it and the down is replayed; 1–4 the play stands and the challenger loses a timeout. You need a timeout to throw it.'),house('<b>Pick 6</b>: the defense scores and both sides use up a possession, so possessions keep alternating.'),house('<b>HDG</b>: half the distance to the goal, rounded up.')]))}
   ${sec('Overtime',ul(['Tied after regulation: each side gets 1 timeout, 1 blitz and 1 audible, plus 1 coach hint, 1 trick play and 1 challenge flag. Roll a die each; high roll chooses.','Both sides get one possession, even if the first scores a touchdown. Still tied? Play another round.']))}
   ${online?'':sec('Two-minute finish (optional)',ul(['Start the clock at the final possession. The offense must score a touchdown or try a field goal before it runs out; pause it for timeouts and penalties. If the possession ends early, the other side gets one last possession with the time left.']))}
-  <p class="mut">Based on the official rules of Football Dice by The Board Haus.</p></section>`}
+  <p class="mut">Based on the official rules of Football Dice by The Board Haus.</p><p class="mut">Sounds from Freesound, all public domain (CC0): referee whistles by Rosa-Orenes256 and SpliceSound; kicks by bittermelonheart and musita182; tackle by genel; dice by qubodup; coin by el_boss; air horn by zar.265; sad trombone by kirbydx; drumline by exxocar. Trimmed and evened out.</p></section>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
   return `<div class="note">This is the printed board. The three squares outlined in yellow are this game's custom squares: they clear at every new game. ${open?`${open} still blank (marked ?): set them here, or just play and the app asks the first time one is rolled.`:'All three are set for this game.'}</div>

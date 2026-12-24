@@ -131,7 +131,7 @@ function reveal(dice,label,before){return new Promise(res=>{rolling={dice:dice.m
 async function tapDie(i){const r=rolling;if(!r||i!==r.next||r.dice[i].s!=='idle')return;const d=r.dice[i];d.s='tumble';r.next++;
   // redraw only this die (and wake the next one), so taps on the other dice are never swallowed
   paintSlot(i);paintSlot(i+1);paintLabel();
-  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);snd('clack');
+  snd('dice');for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);
   if(r.dice.every(x=>x.s==='land')){r.all=true;paintLabel();await sleep(1000);const fin=r.done;rolling=null;fin()}}
 function slotHTML(i){const r=rolling,d=r&&r.dice[i];if(!d)return '';
   return d.s==='idle'?`<button class="rd ${d.k} blank${i===r.next?' nextd':''}" data-n="rdie" data-v="${i}" aria-label="Roll the ${dieName(d.k)} die" ${i===r.next?'':'disabled'}><span>?</span></button>`
@@ -287,7 +287,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-n=tp
   if(acting)return;const id=b.dataset.g,call=b.dataset.v,mine=(document.querySelector('#tpref [aria-current=true]')||{}).dataset?.v||'receive';
   const g=list.find(x=>x.id===id);if(!g)return;const me=g.p0===MY()?0:1,flip=coin()?'heads':'tails';
   document.querySelectorAll('#tossov button').forEach(x=>x.disabled=true);
-  const c=document.getElementById('coin');if(c&&!window.__fdFast){snd('coin');c.classList.add('spin',flip);await sleep(1700);snd('clack')}
+  const c=document.getElementById('coin');if(c&&!window.__fdFast){snd('coin');c.classList.add('spin',flip);await sleep(1700);snd('clack');snd('drums',1,.3)}
   const won=flip===call;const h3=document.querySelector('#tossov h3');if(h3)h3.textContent=`${flip[0].toUpperCase()+flip.slice(1)}! ${won?'You win the toss':pn(g.created_by)+' wins the toss'}`;
   if(!window.__fdFast)await sleep(1100);
   newState.toss={caller:me,call,pref:{[me]:mine,[1-me]:(g.settings||{}).toss||'receive'}};newState.flip=flip;ovl.innerHTML='';answer(id,true)},true);
