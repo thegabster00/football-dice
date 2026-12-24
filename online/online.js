@@ -71,14 +71,16 @@ function summarize(){const me=mySide(),t=S.turnStart;if(!t||me<0)return '';const
   if(!p.length&&dy)p.push(dy);
   const sc=`${S.names[0]} ${S.score[0]}–${S.score[1]} ${S.names[1]}`;
   return p.length?`${S.names[me]}: ${p.join(', ')} (${sc})`:`${sc}`}
-async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();
+// While a move is applied and saved the screen isn't redrawn (no flash of the result); the dice are then revealed die by die.
+let holdRender=false;
+async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();const before=JSON.parse(JSON.stringify(S));holdRender=true;
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
-    const saved=await push(S.phase==='over'?'final':null);
-    if(saved)await playAnims();else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
-  catch(e){toast(e.message)}finally{busy=false;render()}}
+    const saved=await push(S.phase==='over'?'final':null);holdRender=false;
+    if(saved)await playAnims(before);else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+  catch(e){toast(e.message)}finally{holdRender=false;busy=false;rolling=null;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
 /* ---------- the defensive game plan ---------- */
@@ -121,15 +123,33 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let animQ=[];
 async function show(dice,label){S.lastDice={dice:dice.map(x=>({k:x.k,v:x.v})),label,who:S.names[mySide()],t:Date.now()};seenDice=S.lastDice.t;
   animQ.push({dice:dice.map(x=>({...x})),label})}
-async function playAnims(){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await animate(a.dice,a.label)}
+async function playAnims(before){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await reveal(a.dice,a.label,before)}
+// The dice tray: the roll is already saved; the player taps each die in order (white first) to roll it.
+// The screen keeps showing the game as it was before the roll until every die has landed.
+function reveal(dice,label,before){return new Promise(res=>{rolling={dice:dice.map(x=>({k:x.k,v:x.v,s:'idle',f:1})),label,prev:before,next:0,done:res};render()})}
+async function tapDie(i){const r=rolling;if(!r||i!==r.next||r.dice[i].s!=='idle')return;const d=r.dice[i];d.s='tumble';r.next++;
+  // redraw only this die (and wake the next one), so taps on the other dice are never swallowed
+  paintSlot(i);paintSlot(i+1);paintLabel();
+  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);
+  if(r.dice.every(x=>x.s==='land')){r.all=true;paintLabel();await sleep(1000);const fin=r.done;rolling=null;fin()}}
+function slotHTML(i){const r=rolling,d=r&&r.dice[i];if(!d)return '';
+  return d.s==='idle'?`<button class="rd ${d.k} blank${i===r.next?' nextd':''}" data-n="rdie" data-v="${i}" aria-label="Roll the ${dieName(d.k)} die" ${i===r.next?'':'disabled'}><span>?</span></button>`
+    :dieFace(d.f,d.k).replace('class="rd ',`class="rd ${d.s==='tumble'?'tumbling':'landed'} `)}
+function paintSlot(i){const el=document.getElementById('ds'+i);if(el)el.innerHTML=slotHTML(i)}
+function paintLabel(){const r=rolling,el=document.getElementById('rlab');if(!r||!el)return;const nx=r.dice[r.next];el.textContent=r.all?r.label:nx?`Tap the ${dieName(nx.k)} die`:'…'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n=rdie]');if(b)tapDie(+b.dataset.v)},true);
 async function animate(dice,label){
   rolling={dice:dice.map(x=>({...x,v:d6()})),label,phase:'tumble'};render();
   for(let i=0;i<11;i++){await sleep(90);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;rolling.phase='land';paintRoll();await sleep(1300);rolling=null}
 let seenDice=0;
 function paintRoll(){const el=document.getElementById('rollbox');if(el)el.innerHTML=rollHTML()}
+const dieName=k=>k==='w'?'white':'green';
+function rollHTML(){const r=rolling;if(!r)return '';const nx=r.dice[r.next];
+  return `<p class="big rl" id="rlab">${r.all?esc(r.label):`Tap the ${dieName(nx.k)} die`}</p><div class="rdice tray">${r.dice.map((d,i)=>`<span class="slot" id="ds${i}">${slotHTML(i)}</span>`).join('')}</div>
+    <p class="mut">Your roll is already saved. Tap each die in order.</p>`}
 const dieFace=(n,k)=>`<span class="rd ${k}" aria-label="${k==='w'?'White':'Green'} die ${n}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
-const rollHTML=()=>rolling?`<div class="rdice ${rolling.phase}">${rolling.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><p class="big rl">${rolling.phase==='land'?esc(rolling.label):'Rolling…'}</p>`:'';
+const rollHTMLold=()=>rolling?`<div class="rdice ${rolling.phase}">${rolling.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><p class="big rl">${rolling.phase==='land'?esc(rolling.label):'Rolling…'}</p>`:'';
 // A roll button drawn as the dice it rolls (w = white, g = green).
 const miniDie=(k,n)=>`<span class="md ${k}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
 const dbtn=(o,v,kinds,title,sub,dis)=>`<button class="dbtn" data-o="${o}" data-v="${v}" ${dis?'disabled':''}><span class="dset">${kinds.split('').map((k,i)=>miniDie(k,[5,3,6][i]||4)).join('')}</span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</button>`;
@@ -412,8 +432,9 @@ function gameV(){const me=mySide(),o=S.off;
   if(gtab==='box')return top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
   if(gtab==='log')return top+'<h3>Play by play</h3>'+logv();
   let h=top+field()+lastRollV();
-  if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
-  else if(myTurn())h+=myPanel();
+  if(rolling)h+=myPanel(); // the dice tray comes first, even on the last play
+  else if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
+  else if(myTurn()||rolling)h+=myPanel();
   else if(G.p0!==MY()&&G.p1!==MY())h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))} to play</p></div>`;
   else{const seen=(S.seen||{})[MY()]||0,news=S.log.slice(seen);
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}

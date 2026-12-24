@@ -429,6 +429,15 @@ body.app .dbtn:active:not(:disabled){transform:scale(.97)}
 .lr-out b{display:block;font:700 20px/1.25 Barlow,sans-serif;color:#2a2400}
 .lr-out small{display:block;margin-top:2px;font-size:13px;color:#6b6230}
 .lastroll .lr-out small{text-transform:none;letter-spacing:0}
+/* the dice tray: tap each die in order */
+.rdice.tray{justify-content:center;gap:16px;min-height:96px;align-items:center}
+body.app .rd.blank{width:72px;height:72px;border-radius:16px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08);font:700 28px Barlow,sans-serif}
+body.app .rd.blank.w{background:#f7f7f2;color:#9aa39c}body.app .rd.blank.g{background:#1f8a4c;color:rgba(255,255,255,.7)}
+body.app .rd.blank:disabled{opacity:.55}
+.rd.nextd{animation:pulse 1.1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-3deg)}}
+#rollbox .rd{width:72px;height:72px;border-radius:16px}#rollbox .rd svg{width:56px;height:56px}
+.rd.tumbling{animation:tumble .34s linear infinite}
+.rd.landed{animation:land .5s cubic-bezier(.25,1.6,.45,1) both}
 </style>
 </head>
 <body>
@@ -464,7 +473,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='41 (Dec 23)';
+const APPV='42 (Dec 24)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1152,14 +1161,16 @@ function summarize(){const me=mySide(),t=S.turnStart;if(!t||me<0)return '';const
   if(!p.length&&dy)p.push(dy);
   const sc=`${S.names[0]} ${S.score[0]}–${S.score[1]} ${S.names[1]}`;
   return p.length?`${S.names[me]}: ${p.join(', ')} (${sc})`:`${sc}`}
-async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();
+// While a move is applied and saved the screen isn't redrawn (no flash of the result); the dice are then revealed die by die.
+let holdRender=false;
+async function move(fn){if(busy||!myTurn())return;busy=true;gtab='game';animQ=[];if(S)markTurn();const before=JSON.parse(JSON.stringify(S));holdRender=true;
   try{const me=mySide();await fn();autoDefense();
     if(S.phase!=='over'&&base()!==me&&S.handoff==null)S.handoff=me; // my possession is over: confirm before passing
     if(S.phase!=='over'&&base()===me)S.handoff=null;
     if(S.phase==='over')S.note=summarize();
-    const saved=await push(S.phase==='over'?'final':null);
-    if(saved)await playAnims();else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
-  catch(e){toast(e.message)}finally{busy=false;render()}}
+    const saved=await push(S.phase==='over'?'final':null);holdRender=false;
+    if(saved)await playAnims(before);else animQ=[];if(S.phase==='over'&&G.league_id)leagueAdvance(G.league_id).catch(()=>{})}
+  catch(e){toast(e.message)}finally{holdRender=false;busy=false;rolling=null;render()}}
 const myTurn=()=>G&&G.status==='active'&&G.turn===MY();
 
 /* ---------- the defensive game plan ---------- */
@@ -1202,15 +1213,33 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let animQ=[];
 async function show(dice,label){S.lastDice={dice:dice.map(x=>({k:x.k,v:x.v})),label,who:S.names[mySide()],t:Date.now()};seenDice=S.lastDice.t;
   animQ.push({dice:dice.map(x=>({...x})),label})}
-async function playAnims(){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await animate(a.dice,a.label)}
+async function playAnims(before){const q=animQ;animQ=[];if(window.__fdFast)return;for(const a of q)await reveal(a.dice,a.label,before)}
+// The dice tray: the roll is already saved; the player taps each die in order (white first) to roll it.
+// The screen keeps showing the game as it was before the roll until every die has landed.
+function reveal(dice,label,before){return new Promise(res=>{rolling={dice:dice.map(x=>({k:x.k,v:x.v,s:'idle',f:1})),label,prev:before,next:0,done:res};render()})}
+async function tapDie(i){const r=rolling;if(!r||i!==r.next||r.dice[i].s!=='idle')return;const d=r.dice[i];d.s='tumble';r.next++;
+  // redraw only this die (and wake the next one), so taps on the other dice are never swallowed
+  paintSlot(i);paintSlot(i+1);paintLabel();
+  for(let k=0;k<8;k++){d.f=d6();paintSlot(i);await sleep(85)}d.s='land';d.f=d.v;paintSlot(i);
+  if(r.dice.every(x=>x.s==='land')){r.all=true;paintLabel();await sleep(1000);const fin=r.done;rolling=null;fin()}}
+function slotHTML(i){const r=rolling,d=r&&r.dice[i];if(!d)return '';
+  return d.s==='idle'?`<button class="rd ${d.k} blank${i===r.next?' nextd':''}" data-n="rdie" data-v="${i}" aria-label="Roll the ${dieName(d.k)} die" ${i===r.next?'':'disabled'}><span>?</span></button>`
+    :dieFace(d.f,d.k).replace('class="rd ',`class="rd ${d.s==='tumble'?'tumbling':'landed'} `)}
+function paintSlot(i){const el=document.getElementById('ds'+i);if(el)el.innerHTML=slotHTML(i)}
+function paintLabel(){const r=rolling,el=document.getElementById('rlab');if(!r||!el)return;const nx=r.dice[r.next];el.textContent=r.all?r.label:nx?`Tap the ${dieName(nx.k)} die`:'…'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n=rdie]');if(b)tapDie(+b.dataset.v)},true);
 async function animate(dice,label){
   rolling={dice:dice.map(x=>({...x,v:d6()})),label,phase:'tumble'};render();
   for(let i=0;i<11;i++){await sleep(90);rolling.dice.forEach(x=>x.v=d6());paintRoll()}
   rolling.dice=dice;rolling.phase='land';paintRoll();await sleep(1300);rolling=null}
 let seenDice=0;
 function paintRoll(){const el=document.getElementById('rollbox');if(el)el.innerHTML=rollHTML()}
+const dieName=k=>k==='w'?'white':'green';
+function rollHTML(){const r=rolling;if(!r)return '';const nx=r.dice[r.next];
+  return `<p class="big rl" id="rlab">${r.all?esc(r.label):`Tap the ${dieName(nx.k)} die`}</p><div class="rdice tray">${r.dice.map((d,i)=>`<span class="slot" id="ds${i}">${slotHTML(i)}</span>`).join('')}</div>
+    <p class="mut">Your roll is already saved. Tap each die in order.</p>`}
 const dieFace=(n,k)=>`<span class="rd ${k}" aria-label="${k==='w'?'White':'Green'} die ${n}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
-const rollHTML=()=>rolling?`<div class="rdice ${rolling.phase}">${rolling.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><p class="big rl">${rolling.phase==='land'?esc(rolling.label):'Rolling…'}</p>`:'';
+const rollHTMLold=()=>rolling?`<div class="rdice ${rolling.phase}">${rolling.dice.map((x,i)=>dieFace(x.v,x.k).replace('class="rd ',`style="--i:${i}" class="rd `)).join('')}</div><p class="big rl">${rolling.phase==='land'?esc(rolling.label):'Rolling…'}</p>`:'';
 // A roll button drawn as the dice it rolls (w = white, g = green).
 const miniDie=(k,n)=>`<span class="md ${k}"><svg viewBox="0 0 100 100">${PIPS[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${k==='w'?'#151515':'#f4f4ef'}"/>`).join('')}</svg></span>`;
 const dbtn=(o,v,kinds,title,sub,dis)=>`<button class="dbtn" data-o="${o}" data-v="${v}" ${dis?'disabled':''}><span class="dset">${kinds.split('').map((k,i)=>miniDie(k,[5,3,6][i]||4)).join('')}</span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</button>`;
@@ -1493,8 +1522,9 @@ function gameV(){const me=mySide(),o=S.off;
   if(gtab==='box')return top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
   if(gtab==='log')return top+'<h3>Play by play</h3>'+logv();
   let h=top+field()+lastRollV();
-  if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
-  else if(myTurn())h+=myPanel();
+  if(rolling)h+=myPanel(); // the dice tray comes first, even on the last play
+  else if(G.status==='over'||S.phase==='over'){const w=S.score[0]>S.score[1]?0:1;h+=`<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-o="tab" data-v="box">Box score</button><button data-o="lobby">Back to games</button></div></div>`}
+  else if(myTurn()||rolling)h+=myPanel();
   else if(G.p0!==MY()&&G.p1!==MY())h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))} to play</p></div>`;
   else{const seen=(S.seen||{})[MY()]||0,news=S.log.slice(seen);
     h+=`<div class="prompt"><p class="big">${esc(pn(G.turn))}'s turn</p><p class="mut">You'll get a notification when it's back to you.</p>${news.length?`<h3>Since your last turn</h3><ul class="log">${news.slice().reverse().map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`:''}
@@ -1932,6 +1962,10 @@ async function openFromUrl(u){try{const q=new URL(u,location.href).searchParams;
 navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openFromUrl(e.data.url)});
 // Coming back to the app on a game: load its current state right away (newer copies only).
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&G&&!busy&&!rolling)openGame(G.id)});
+
+// While a roll is applied: no redraws. While the dice tray is out: show the game as it was before the roll.
+const _render3=render;
+render=function(){if(holdRender)return;if(rolling&&rolling.prev&&view==='game'){const real=S;S=rolling.prev;try{_render3()}finally{S=real}}else _render3()};
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

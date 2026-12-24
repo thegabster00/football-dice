@@ -262,3 +262,7 @@ async function openFromUrl(u){try{const q=new URL(u,location.href).searchParams;
 navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openFromUrl(e.data.url)});
 // Coming back to the app on a game: load its current state right away (newer copies only).
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&G&&!busy&&!rolling)openGame(G.id)});
+
+// While a roll is applied: no redraws. While the dice tray is out: show the game as it was before the roll.
+const _render3=render;
+render=function(){if(holdRender)return;if(rolling&&rolling.prev&&view==='game'){const real=S;S=rolling.prev;try{_render3()}finally{S=real}}else _render3()};
