@@ -128,7 +128,19 @@ td.w{color:var(--yel);font-weight:600}
 .field::before{content:"";position:absolute;inset:0;pointer-events:none}
 .wx-clear::before{background:radial-gradient(circle at 85% -10%,rgba(255,244,190,.35),transparent 55%)}
 .wx-rain::before{background:linear-gradient(rgba(8,18,40,.38),rgba(8,18,40,.22))}
-.wx-snow::before{background:linear-gradient(rgba(255,255,255,.32),rgba(240,246,255,.45))}
+.wx-snow::before,.wx-xmas::before{background:linear-gradient(rgba(255,255,255,.32),rgba(240,246,255,.45))}
+/* narrow screens: the in-game menu wraps instead of running off the edge */
+@media(max-width:620px){body:not(.lhome) nav{flex-wrap:wrap;row-gap:4px}body:not(.lhome) nav button{padding:6px 9px}body:not(.lhome) nav .navsw{margin-left:auto}}
+.xl{position:absolute;left:1%;right:1%;height:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2}
+.xl.t{top:-3px}.xl.b{bottom:-1px}
+.xl::before{content:"";position:absolute;left:0;right:0;top:3px;height:6px;border-top:2px solid #1d3b24;border-radius:50%}
+.xl i{position:relative;width:7px;height:11px;margin-top:5px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 7px 2px var(--c);animation:twk 1.6s ease-in-out var(--d) infinite alternate}
+.xl i::before{content:"";position:absolute;left:1px;top:-3px;width:5px;height:4px;background:#2c3a2e;border-radius:1px}
+.xl i:nth-child(4n+1){--c:#ff4b4b}.xl i:nth-child(4n+2){--c:#ffd23f}.xl i:nth-child(4n+3){--c:#3fd97a}.xl i:nth-child(4n){--c:#4fb3ff}
+.xl.b i{transform:rotate(180deg);margin-top:0}
+#wxfix .gb{animation:gtw 1.6s ease-in-out var(--d) infinite alternate}@keyframes gtw{0%,40%{opacity:1}100%{opacity:.45}}
+@keyframes twk{0%,40%{opacity:1}100%{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
+@media (prefers-reduced-motion:reduce){.xl i{animation:none}}
 .wx-fog::before{background:linear-gradient(90deg,rgba(225,232,228,.5),rgba(225,232,228,.18) 35%,rgba(225,232,228,.45) 65%,rgba(225,232,228,.22))}
 .wx-wind::before{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%)}
 #wxc{position:fixed;pointer-events:none;z-index:2;border-radius:10px}
@@ -141,10 +153,10 @@ tr.sub td{color:var(--yel);font:700 15px "Barlow Condensed",sans-serif;text-tran
 .wrap{position:relative;z-index:1}
 .g3>.ctr{background:var(--bg);border-radius:12px}.tl .ghost{background:var(--bg)}
 .sb,.chart{position:relative}
-[data-wx=snow] .sb::before,[data-wx=snow] .side::before,[data-wx=snow] .chart::before{content:"";position:absolute;top:-4px;height:11px;border-radius:8px;pointer-events:none;z-index:1;
+[data-wx=snow] .sb::before,[data-wx=snow] .side::before,[data-wx=snow] .chart::before,[data-wx=xmas] .sb::before,[data-wx=xmas] .side::before,[data-wx=xmas] .chart::before{content:"";position:absolute;top:-4px;height:11px;border-radius:8px;pointer-events:none;z-index:1;
   background:radial-gradient(14px 8px at 18% 100%,#eef4f8 95%,transparent),radial-gradient(22px 9px at 52% 100%,#eef4f8 95%,transparent),radial-gradient(12px 7px at 84% 100%,#eef4f8 95%,transparent),linear-gradient(#eef4f8,#eef4f8) bottom/100% 5px no-repeat;opacity:.85}
-[data-wx=snow] .sb::before{left:6%;right:38%}[data-wx=snow] .chart::before{left:44%;right:4%}[data-wx=snow] .side::before{left:10%;right:22%}
-[data-wx=snow] .side.r::before{left:26%;right:8%}
+[data-wx=snow] .sb::before,[data-wx=xmas] .sb::before{left:6%;right:38%}[data-wx=snow] .chart::before,[data-wx=xmas] .chart::before{left:44%;right:4%}[data-wx=snow] .side::before,[data-wx=xmas] .side::before{left:10%;right:22%}
+[data-wx=snow] .side.r::before,[data-wx=xmas] .side.r::before{left:26%;right:8%}
 .dice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .dice-card{background:var(--panel);border-radius:12px;padding:12px}.dice-card h4{margin:0 0 4px;display:flex;align-items:center;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase}
 .dice-card p{margin:8px 0 4px;font-size:14px}
@@ -499,8 +511,12 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='48 (Dec 24)';
-const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog'},WXK=Object.keys(WX);
+const APPV='49 (Dec 25)';
+const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog',xmas:'Christmas'},WXK=Object.keys(WX);
+// "Random" weather only lands on Christmas in December.
+const wxRand=()=>{const ks=WXK.filter(k=>k!=='xmas'||new Date().getMonth()===11);return ks[Math.floor(Math.random()*ks.length)]};
+// Strings of twinkling lights for the Christmas field.
+const xlights=()=>{const b=n=>Array.from({length:n},(_,i)=>`<i style="--d:${(i*.37)%1.6}s"></i>`).join('');return `<div class="xl t" aria-hidden="true">${b(22)}</div><div class="xl b" aria-hidden="true">${b(22)}</div>`};
 const ST=()=>({yds:0,pl:0,fd:0,a3:0,c3:0,td:0,fgm:0,fga:0,xpm:0,xpa:0,tpm:0,tpa:0,tov:0,dn:0,pu:0,puy:0,pen:0,peny:0,ret:0,big:0,lng:0,tou:0,bz:0,au:0,hn:0,tk:0,sf:0,cha:0,chw:0,sc:0,neg:0,a4:0,c4:0,rz:0,rzt:0,dr:0,sfp:0,rn:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let C=ls.get('fd.chart');
@@ -802,7 +818,7 @@ const A={
   start(){snd('drums');const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
     CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];
     const w=document.getElementById('wx').value;S.nfl=[document.getElementById('t0').value,document.getElementById('t1').value];
-    for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?WXK[Math.floor(Math.random()*WXK.length)]:w;draft={};
+    for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?wxRand():w;draft={};
     log(`${S.names[f]} won the opening roll and receive · weather: ${WX[S.wx]}`,f);save();render()},
   edit(r,c){edit(r,c,false)},
   restore(){const cu=CUSTOM.map(([r,c])=>C.p[r][c]);C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>C.p[r][c]=cu[i]);save();render();toast('Chart restored to the printed board')}
@@ -904,7 +920,7 @@ function field(){
   if(S.phase==='kickoff'||S.phase==='onside'){p=50;t=null}
   const X=v=>10+0.8*(team===0?v:100-v);
   const ez=i=>{const tt=TM[S.nfl&&S.nfl[i]];return tt?` style="background:${tt[3]};color:#fff"`:''};
-  let h=`<div class="field wx-${S.wx||'clear'}" aria-label="Ball at ${yl(p)}${S.wx?', '+WX[S.wx]:''}"><div class="ez l"${ez(0)}>${nm(0)}</div><div class="ez r"${ez(1)}>${nm(1)}</div>`;
+  let h=`<div class="field wx-${S.wx||'clear'}" aria-label="Ball at ${yl(p)}${S.wx?', '+WX[S.wx]:''}"><div class="ez l"${ez(0)}>${nm(0)}</div><div class="ez r"${ez(1)}>${nm(1)}</div>${S.wx==='xmas'?xlights():''}`;
   if(S.nfl&&TM[S.nfl[1]])h+=`<div class="mlogo">${logo(S.nfl[1],'big')}</div>`;
   for(let y=10;y<=90;y+=10)h+=`<div class="yd" style="left:${10+0.8*y}%"><span>${y>50?100-y:y}</span></div>`;
   if(t!==null&&S.phase==='play')h+=`<div class="fdl" style="left:${X(t)}%"></div><div class="los" style="left:${X(p)}%"></div>`;
@@ -1162,14 +1178,14 @@ let wxP=[],wxKind='',wxW=0,wxH=0;
 function wxSeed(k,W,H){const R=Math.random,n=k==='rain'?Math.round(W*H/700):k==='snow'?Math.round(W*H/900):Math.round(W/22);
   wxP=Array.from({length:n},()=>({x:R()*W,y:R()*H,v:k==='rain'?6+R()*4:k==='snow'?.4+R()*.8:7+R()*7,l:k==='wind'?18+R()*40:10+R()*6,r:1+R()*1.8,s:R()*6}))}
 function wxLoop(){
-  const f=document.querySelector('.field'),k=S&&tab==='game'&&S.wx,anim=f&&(k==='rain'||k==='snow'||k==='wind')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f=document.querySelector('.field'),k=S&&tab==='game'&&S.wx,anim=f&&(k==='rain'||k==='snow'||k==='xmas'||k==='wind')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!anim){wxc.style.display='none';requestAnimationFrame(wxLoop);return}
   const b=f.getBoundingClientRect(),W=Math.round(b.width),H=Math.round(b.height),r=devicePixelRatio||1;
   Object.assign(wxc.style,{display:'block',left:b.left+'px',top:b.top+'px',width:W+'px',height:H+'px'});
-  if(k!==wxKind||W!==wxW||H!==wxH){wxKind=k;wxW=W;wxH=H;wxc.width=W*r;wxc.height=H*r;wxSeed(k,W,H)}
+  if(k!==wxKind||W!==wxW||H!==wxH){wxKind=k;wxW=W;wxH=H;wxc.width=W*r;wxc.height=H*r;wxSeed(k==='xmas'?'snow':k,W,H)}
   const x=wxc.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
   if(k==='rain'){x.strokeStyle='rgba(205,225,255,.6)';x.lineWidth=1.2;x.beginPath();for(const p of wxP){p.y+=p.v;p.x-=p.v*.25;if(p.y>H){p.y=-p.l;p.x=Math.random()*(W+30)}x.moveTo(p.x,p.y);x.lineTo(p.x+p.l*.25,p.y-p.l)}x.stroke()}
-  else if(k==='snow'){x.fillStyle='rgba(255,255,255,.9)';for(const p of wxP){p.y+=p.v;p.s+=.03;p.x+=Math.sin(p.s)*.5;if(p.y>H+3){p.y=-3;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}}
+  else if(k==='snow'||k==='xmas'){x.fillStyle='rgba(255,255,255,.9)';for(const p of wxP){p.y+=p.v;p.s+=.03;p.x+=Math.sin(p.s)*.5;if(p.y>H+3){p.y=-3;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}}
   else{x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();for(const p of wxP){p.x-=p.v;if(p.x+p.l<0){p.x=W+Math.random()*60;p.y=Math.random()*H}x.moveTo(p.x,p.y);x.quadraticCurveTo(p.x+p.l/2,p.y-3,p.x+p.l,p.y)}x.stroke()}
   requestAnimationFrame(wxLoop)}
 requestAnimationFrame(wxLoop);
@@ -1195,11 +1211,21 @@ function wxPaint(){
   if(k==='rain')for(let i=0;i<7;i++){const rx=22+R()*40,ry=rx*(.18+R()*.1),p=free(rx,ry);if(!p)continue;const [x,y]=p;
     s+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#pd)" stroke="rgba(200,225,255,.22)"/><ellipse cx="${x-rx*.3}" cy="${y-ry*.3}" rx="${rx*.35}" ry="${ry*.25}" fill="rgba(230,242,255,.12)"/>`;
     if(R()<.6)s+=`<ellipse cx="${x+rx*.2}" cy="${y}" rx="${rx*.25}" ry="${ry*.35}" fill="none" stroke="rgba(220,236,255,.18)"/>`}
-  if(k==='snow'){for(let i=0;i<6;i++){const p=free(40,14);if(!p)continue;const [x,y]=p,n=3+Math.floor(R()*3);
+  if(k==='snow'||k==='xmas'){for(let i=0;i<6;i++){const p=free(40,14);if(!p)continue;const [x,y]=p,n=3+Math.floor(R()*3);
       for(let j=0;j<n;j++)s+=`<ellipse cx="${x+(R()-.5)*44}" cy="${y+(R()-.5)*8}" rx="${7+R()*10}" ry="${3+R()*4}" fill="rgba(242,247,251,.85)"/>`}
     let d=`M0 ${VH}`;for(let x=0;x<=W+60;x+=60)d+=` Q${x+30} ${VH-8-R()*12} ${x+60} ${VH-3-R()*5}`;f+=`<path d="${d} L${W+60} ${VH} Z" fill="rgba(242,247,251,.85)"/>`}
   if(k==='wind')for(let i=0;i<14;i++){const p=free(16,16);if(!p)continue;const [x,y]=p,r=R()*360,c=['#a0522d','#c8742c','#8a6d2a','#b5651d'][i%4];
     s+=`<path transform="translate(${x-8} ${y}) rotate(${r} 8 0) scale(${.8+R()*.5})" d="M0 0 C6 -8 16 -8 22 0 C16 8 6 8 0 0 Z M0 0 L-6 2" fill="${c}" stroke="${c}" opacity=".55"/>`}
+  if(k==='xmas'){
+    // little trees, presents and candy canes in the open space
+    const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity=".9"><rect x="-3" y="14" width="6" height="7" fill="#6b4226"/><path d="M0 -22 L13 -2 H6 L16 14 H-16 L-6 -2 H-13 Z" fill="#1f7a3a"/><circle cx="-6" cy="4" r="1.8" fill="#ff4b4b"/><circle cx="5" cy="-6" r="1.8" fill="#ffd23f"/><circle cx="7" cy="9" r="1.8" fill="#4fb3ff"/><circle cx="-2" cy="-12" r="1.6" fill="#ff4b4b"/><path d="M0 -27 l1.6 3.4 3.6.4-2.7 2.4.8 3.6L0 -19l-3.3 1.8.8-3.6-2.7-2.4 3.6-.4z" fill="#ffd23f"/></g>`;
+    const gift=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity=".9"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="${c}"/><rect x="-2" y="-8" width="4" height="16" fill="#ffd23f"/><rect x="-11" y="-2" width="22" height="4" fill="#ffd23f"/><path d="M0 -8 C-8 -16 -12 -8 0 -8 C12 -8 8 -16 0 -8Z" fill="none" stroke="#ffd23f" stroke-width="2"/></g>`;
+    const cane=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(${-15+R()*30})" opacity=".9"><path d="M0 18 V-8 A6 6 0 0 1 12 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M0 18 V-8 A6 6 0 0 1 12 -8" fill="none" stroke="#e23b3b" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 4"/></g>`;
+    let n=0;for(let i=0;i<9;i++){const sc=.8+R()*.5,p=free(18*sc,26*sc);if(!p)continue;const [x,y]=p,t=n++%3;
+      s+=t===0?tree(x,y,sc):t===1?gift(x,y,sc,['#d93636','#2a8fd6','#7b3fd0','#1f9a52'][i%4]):cane(x,y,sc)}
+    // a garland of lights across the top of the screen
+    if(W>=700){let g=`M-10 1`;const bulbs=[];const step=Math.max(44,W/22);for(let x=0;x<=W+step;x+=step){g+=` Q${x+step/2} 15 ${x+step} 1`;bulbs.push([x+step/2,4])}
+    f+=`<path d="${g}" fill="none" stroke="#1d3b24" stroke-width="2"/>`+bulbs.map(([x,y],i)=>{const c=['#ff4b4b','#ffd23f','#3fd97a','#4fb3ff'][i%4];return `<g class="gb" style="--d:${(i*.41)%1.6}s"><circle cx="${x}" cy="${y+6}" r="5.5" fill="${c}" opacity=".35"/><ellipse cx="${x}" cy="${y+6}" rx="3" ry="4.2" fill="${c}"/><rect x="${x-2.5}" y="${y-1}" width="5" height="3" fill="#2c3a2e"/></g>`}).join('')}}
   if(k==='fog')f+=`<rect width="${W}" height="${VH}" fill="url(#fg)"/>`;
   const defs=`<defs><radialGradient id="pd"><stop offset="0" stop-color="rgba(120,160,205,.26)"/><stop offset="1" stop-color="rgba(120,160,205,.08)"/></radialGradient><radialGradient id="fg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="rgba(220,230,226,0)"/><stop offset="1" stop-color="rgba(220,230,226,.16)"/></radialGradient></defs>`;
   bg.style.height=DH+'px';
@@ -1523,7 +1549,7 @@ function newState(g,nfl){const st=g.settings||{};
   const t=newState.toss||{caller:1,call:Math.random()<.5?'heads':'tails',pref:{}},flip=newState.flip||(coin()?'heads':'tails');
   const win=flip===t.call?t.caller:1-t.caller,pref=t.pref[win]||'receive',first=pref==='receive'?win:1-win;newState.toss=null;newState.flip=null;
   const s=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);s.chart=chart;s.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
-  s.wx=st.wx==='random'||!st.wx?WXK[Math.floor(Math.random()*WXK.length)]:st.wx;s.seen={};
+  s.wx=st.wx==='random'||!st.wx?wxRand():st.wx;s.seen={};
   S=s;log(`Coin toss: ${s.names[t.caller]} called ${t.call}, it's ${flip}. ${s.names[win]} wins the toss and elects to ${pref==='receive'?'receive':'kick off'} · weather: ${WX[s.wx]}`,win);return s}
 function coin(){const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1}
 async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).nfl);

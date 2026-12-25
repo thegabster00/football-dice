@@ -1,5 +1,5 @@
 // Offline support: the app files come from the cache first; fonts are cached the first time they load.
-const V = 'fd-v53';
+const V = 'fd-v54';
 const SHELL = ['./', './index.html', './online.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sounds/whistle.mp3', './sounds/kick.mp3', './sounds/hit.mp3', './sounds/dice.mp3', './sounds/coin.mp3', './sounds/horn.mp3', './sounds/trombone.mp3', './sounds/drums.mp3'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

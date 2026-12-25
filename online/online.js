@@ -314,7 +314,7 @@ function newState(g,nfl){const st=g.settings||{};
   const t=newState.toss||{caller:1,call:Math.random()<.5?'heads':'tails',pref:{}},flip=newState.flip||(coin()?'heads':'tails');
   const win=flip===t.call?t.caller:1-t.caller,pref=t.pref[win]||'receive',first=pref==='receive'?win:1-win;newState.toss=null;newState.flip=null;
   const s=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);s.chart=chart;s.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
-  s.wx=st.wx==='random'||!st.wx?WXK[Math.floor(Math.random()*WXK.length)]:st.wx;s.seen={};
+  s.wx=st.wx==='random'||!st.wx?wxRand():st.wx;s.seen={};
   S=s;log(`Coin toss: ${s.names[t.caller]} called ${t.call}, it's ${flip}. ${s.names[win]} wins the toss and elects to ${pref==='receive'?'receive':'kick off'} · weather: ${WX[s.wx]}`,win);return s}
 function coin(){const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1}
 async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).nfl);
