@@ -24,7 +24,7 @@ Real recordings from Freesound, all public domain (CC0), trimmed into `sounds/` 
 - Dice: [Rolling Dice](https://freesound.org/people/qubodup/sounds/189321/) by qubodup
 - Coin toss: [Coin Flip Ping](https://freesound.org/people/el_boss/sounds/677853/) by el_boss
 - Touchdown: [Air Horn Hype](https://freesound.org/people/zar.265/sounds/581334/) by zar.265
-- Missed kicks: [wah wah sad trombone](https://freesound.org/people/kirbydx/sounds/175409/) by kirbydx
+- Missed kicks (doink off the upright): [hit - metallic - basketball hoop pipe 01](https://freesound.org/people/Anthousai/sounds/406490/) by Anthousai
 - Kickoff: [DRUMLINE](https://freesound.org/people/exxocar/sounds/760376/) by exxocar
 
 The chimes (first downs, field goals, extra points, your turn) are made in the browser.

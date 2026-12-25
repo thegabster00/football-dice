@@ -273,7 +273,7 @@ async function sendChallenge(){if(acting)return;const v=id=>document.getElementB
   try{return await sendChallenge0(opp,v)}finally{acting=false}}
 async function sendChallenge0(opp,v){
   const home=v('chome')==='me',cust=[0,1,2].map(i=>v('cc'+i)),nfl={};nfl[MY()]=v('cteam');
-  const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:+v('cn'),cust,wx:v('cwx'),nfl,toss:v('ctoss')}};
+  const row={p0:home?opp:MY(),p1:home?MY():opp,settings:{N:v('cmode')==='game'?(+v('cn')>=5?+v('cn'):5):5,mode:v('cmode'),drives:+v('cn')<5?+v('cn'):1,cust,wx:v('cwx'),nfl,toss:v('ctoss')}};
   try{const r=await apiR('games',{method:'POST',body:JSON.stringify(row)});notify(r[0].id,'challenge');nudge([opp],{what:'lobby'});toast('Challenge sent');await loadLobby()}catch(e){toast('Couldn’t send the challenge: '+e.message);render()}}
 function tossSheet(id){const g=list.find(x=>x.id===id);if(!g)return;const me=MY(),ch=g.created_by,cp=(g.settings||{}).toss||'receive';
   ovl.innerHTML=`<div class="ov" id="tossov"><div class="mod sheet"><div class="coin" id="coin"><i class="h">H</i><i class="t">T</i></div>
@@ -315,7 +315,8 @@ function newState(g,nfl){const st=g.settings||{};
   const win=flip===t.call?t.caller:1-t.caller,pref=t.pref[win]||'receive',first=pref==='receive'?win:1-win;newState.toss=null;newState.flip=null;
   const s=fresh([pn(g.p0),pn(g.p1)],st.N||5,first);s.chart=chart;s.nfl=[nfl[g.p0]||'',nfl[g.p1]||''];
   s.wx=st.wx==='random'||!st.wx?wxRand():st.wx;s.seen={};
-  S=s;log(`Coin toss: ${s.names[t.caller]} called ${t.call}, it's ${flip}. ${s.names[win]} wins the toss and elects to ${pref==='receive'?'receive':'kick off'} · weather: ${WX[s.wx]}`,win);return s}
+  S=s;log(`Coin toss: ${s.names[t.caller]} called ${t.call}, it's ${flip}. ${s.names[win]} wins the toss and elects to ${pref==='receive'?'receive':'kick off'} · weather: ${WX[s.wx]}`,win);
+  if(st.mode&&st.mode!=='game'){log(MODES[st.mode],null);modeStart(st.mode,first,st.drives||1)}return s}
 function coin(){const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1}
 async function kickoffLeagueGame(){const nfl=Object.assign({},(G.settings||{}).nfl);
   for(const p of [G.p0,G.p1])if(!nfl[p]||nfl[p]==='random'){const used=Object.values(nfl);const o=TEAMS.map(t=>t[0]).filter(a=>!used.includes(a));nfl[p]=o[Math.floor(Math.random()*o.length)]}
@@ -351,7 +352,7 @@ function lobbyV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act
   const W=fin.filter(x=>x.w).length,h2h={};fin.forEach(x=>{const r=h2h[x.opp]||(h2h[x.opp]={w:0,l:0});x.w?r.w++:r.l++});
   let h=`<div class="row"><button class="pri" data-o="new">Challenge a friend</button><button class="ghost" data-o="refresh">Refresh</button>${typeof Notification!=='undefined'&&ls.get('fdo.push')&&Notification.permission==='granted'?'':`<button class="ghost" data-o="push">Turn on notifications</button>`}</div>`;
   if(!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent))h+=`<div class="note">To get turn notifications on iPhone, add this app to your Home Screen (Share → Add to Home Screen) and open it from there.</div>`;
-  if(inc.length)h+=`<h3>Challenges for you</h3>${inc.map(g=>`<div class="prompt"><p class="big">${esc(pn(g.created_by))} challenged you</p><p class="mut">${g.settings.N||5} possessions each · you're ${g.p1===me?'home':'away'}</p>
+  if(inc.length)h+=`<h3>Challenges for you</h3>${inc.map(g=>`<div class="prompt"><p class="big">${esc(pn(g.created_by))} challenged you</p><p class="mut">${gameDesc(g.settings)} · you're ${g.p1===me?'home':'away'}</p>
     <label class="mut" for="at-${g.id}">Your NFL team</label><select class="sel" id="at-${g.id}"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
     <div class="row"><button class="pri" data-o="accept" data-v="${g.id}">Accept and kick off</button><button class="bad" data-o="decline" data-v="${g.id}">Decline</button></div></div>`).join('')}`;
   h+=leaguesBlock();
@@ -362,13 +363,15 @@ function lobbyV(){const me=MY(),act=list.filter(g=>g.status==='active'),mine=act
   if(Object.keys(h2h).length)h+=`<div class="scroll"><table><thead><tr><th>Head to head</th><th>W–L</th></tr></thead><tbody>${Object.entries(h2h).map(([id,r])=>`<tr><td>${esc(pn(id))}</td><td>${r.w}–${r.l}</td></tr>`).join('')}</tbody></table></div>`;
   if(done.length)h+=`<h3>Finished</h3><ul class="gl">${done.slice(0,30).map(gameRow).join('')}</ul>`;
   return h+`<p class="mut">Signed in as <b>${esc((players.find(p=>p.id===me)||{}).display||'')}</b> · <button class="ghost" data-o="signout" style="min-height:36px;padding:2px 10px">Sign out</button></p>`}
+const gameDesc=st=>st.mode==='drill'?`Two-minute drill · ${st.drives||1} drive${(st.drives||1)>1?'s':''} each`:st.mode==='shoot'?'Overtime shootout':`${st.N||5} possessions each`;
 function newV(){const me=MY(),opts=players.filter(p=>p.id!==me);
   const cs=i=>`<select class="sel" id="cc${i}">${PRESET.map(([v,l])=>`<option value="${esc(v)}"${v===CU_DEF[i]?' selected':''}>${l}</option>`).join('')}</select>`;
   return `<section class="setup"><h3>Challenge a friend</h3>
   ${opts.length?`<label for="cop">Opponent</label><select id="cop">${opts.map(p=>`<option value="${p.id}">${esc(p.display)}</option>`).join('')}</select>`:'<p class="note">No one else has an account yet. Send your friends the link and have them create one.</p>'}
   <label for="ctoss">If you win the coin toss</label><select id="ctoss"><option value="receive">Receive the opening kickoff</option><option value="kick">Kick off</option></select>
   <label for="chome">You are</label><select id="chome"><option value="me">Home (right side)</option><option value="them">Away (left side)</option></select>
-  <label for="cn">Possessions each</label><select id="cn"><option value="5">5</option><option value="10">10</option></select>
+  <label for="cmode">Game mode</label><select id="cmode"><option value="game">Full game</option><option value="drill">Two-minute drill</option><option value="shoot">Overtime shootout</option></select>
+  <label for="cn">Possessions each (full game) or drives each (two-minute drill)</label><select id="cn"><option value="5">5 possessions</option><option value="10">10 possessions</option><option value="1">1 drive</option><option value="2">2 drives</option><option value="3">3 drives</option></select>
   <label for="cteam">Your NFL team</label><select id="cteam"><option value="random">Random</option><option value="">None</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}">${t[2]}</option>`).join('')}</select>
   <label>The three custom squares</label><div class="cus">${[0,1,2].map(i=>`<div><span class="mut">White ${CUSTOM[i][0]+1} · Green ${CUSTOM[i][1]+1}</span>${cs(i)}</div>`).join('')}</div>
   <label for="cwx">Weather (just for looks)</label><select id="cwx"><option value="random">Random</option>${WXK.map(k=>`<option value="${k}">${WX[k]}</option>`).join('')}</select>
@@ -420,7 +423,7 @@ function myPanel(){const o=S.off,d=1-o,ph=S.phase,me=mySide();
   if(ph==='kickoff'||ph==='free')return `<div class="sit"><b>${ph==='free'?'Free kick after the safety':'Kick off'}</b><span>from ${ph==='free'?'your own 20':'the 50'}</span></div><div class="prompt"><div class="dgrid">${dbtn('kick',1,'g','1 green die','shorter kick')}${dbtn('kick',2,'gg','2 green dice','longer kick, 12 rerolls')}</div>${ph==='kickoff'?'<div class="row"><button data-o="onside">Onside kick</button></div>':''}${kv(ph==='free'?'free':'kick',ph==='free'?20:50)}</div>`;
   if(ph==='punt')return `<div class="sit"><b>Punt</b><span>from ${yl(S.pos)}</span></div><div class="prompt"><div class="dgrid">${dbtn('puntRoll',1,'g','1 green die','shorter punt')}${dbtn('puntRoll',2,'gg','2 green dice','longer punt, 12 is blocked')}</div><div class="row"><button class="ghost" data-o="cancel">Cancel</button></div>${kv('punt',S.pos)}</div>`;
   if(ph==='kret'||ph==='pret')return `<div class="sit"><b>Your possession</b><span>${esc(S.names[o])} ${S.kind==='blk'?'had a punt blocked':ph==='kret'?'kicked off to you':S.kind==='free'?'free-kicked to you':'punted to you'} · ball at ${yl(S.spot)}</span></div><div class="prompt"><div class="row">${ph==='kret'?'<button data-o="fair">Fair catch: own 25</button>':`<button data-o="take">Take it at ${yl(S.spot)}</button>`}</div><p class="mut">Or return it:</p><div class="dgrid">${dbtn('ret',1,'wg','White + 1 green','safer return')}${dbtn('ret',2,'wgg','White + 2 green','bigger return')}</div></div>`;
-  if(ph==='pat')return `<div class="prompt"><p class="big">Touchdown! Try for 1 or 2</p><div class="dgrid">${dbtn('pat','xp','w','Extra point','white die: 2–6 good')}${dbtn('pat','tp','w','Two-point try','white die: 2, 4, 6 good')}</div></div>`;
+  if(ph==='pat')return `<div class="prompt"><p class="big">Touchdown! ${mustTwo()?'Go for two':'Try for 1 or 2'}</p><div class="dgrid">${mustTwo()?'':dbtn('pat','xp','w','Extra point','white die: 2–6 good')}${dbtn('pat','tp','w','Two-point try','white die: 2, 4, 6 good')}</div></div>`;
   if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>Spend a timeout to erase it and replay the down, or it's a turnover.${S.tos?' You just used one, so a second in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-o="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-o="eatTO">Turnover</button></div></div>`;
   if(ph==='fg'||ph==='trick'||ph==='tqb'||ph==='thm'||ph==='tfp'||ph==='onside'||ph==='chal')return `<div class="prompt"><p>Something was interrupted.</p><div class="row"><button data-o="cancel">Back to the snap</button></div></div>`;
   return ''}
@@ -429,7 +432,7 @@ const kv=(k,pos)=>krow(k,pos).replace(/data-a="\w+"/g,'data-a="x" tabindex="-1"'
 function recap(n){const seen=(S.seen||{})[MY()]||0,from=Math.max(0,S.log.length-n);const rows=S.log.slice(from).reverse();
   return `<ul class="log">${rows.map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function gameV(){const me=mySide(),o=S.off;
-  const top=`<section class="sb">${team(0)}<div class="mid"><small>${S.ot?'Overtime '+S.ot:WX[S.wx||'clear']}</small></div>${team(1)}</section>`;
+  const top=`<section class="sb">${team(0)}<div class="mid">${S.m?modeMid():''}<small>${S.ot?'Overtime '+S.ot:WX[S.wx||'clear']}</small></div>${team(1)}</section>`+momV();
   if(gtab==='box')return top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
   if(gtab==='log')return top+'<h3>Play by play</h3>'+logv();
   let h=top+field()+lastRollV();

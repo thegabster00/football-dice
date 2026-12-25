@@ -166,3 +166,8 @@ body.app .rd.blank:disabled{opacity:.55}
 #rollbox .rd{width:72px;height:72px;border-radius:16px}#rollbox .rd svg{width:56px;height:56px}
 .rd.tumbling{animation:tumble .34s linear infinite}
 .rd.landed{animation:land .5s cubic-bezier(.25,1.6,.45,1) both}
+/* momentum meter and mode clock on the light theme */
+body.app .mom{color:#5b6b60}
+body.app .mbar{background:rgba(20,40,28,.1)}
+body.app .mbar b{background:rgba(20,40,28,.45)}
+body.app .gclk{background:#0f2a1a;color:#fff;margin-bottom:4px}

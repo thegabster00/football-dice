@@ -58,6 +58,35 @@ nav button[aria-current=true]{background:var(--panel);color:var(--ink)}
 .dots i.u{background:#334b3c}
 .mid{text-align:center;padding-top:4px}
 .clk{font:400 22px/1 Graduate,serif;background:#0d2216;padding:8px 10px;min-height:44px}
+.gclk{display:flex;align-items:center;justify-content:center;border-radius:12px;color:var(--ink)}.gclk.low{color:#ff6b5b}
+.setup.home{position:relative}.sndb{float:right;display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;margin:-4px 0 6px 10px;border-radius:999px;background:#0a2314;border:1px solid rgba(255,255,255,.1);color:var(--mut);font:600 14px Barlow,sans-serif}
+.sea{max-width:1020px;margin:0 auto}.seah{font:400 24px Graduate,serif;margin:0}
+section.sea:not(.setup){background:var(--panel);border-radius:26px;padding:18px 20px 20px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.steams{display:grid;gap:8px}.strow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.strow input,.strow select{min-width:0}
+.strow button{min-height:44px;padding:4px 12px}@media(max-width:600px){.strow{grid-template-columns:1fr auto}.strow select{grid-column:1/2}}
+.sgl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.sg{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:10px;background:#0a2314;border-radius:14px;padding:10px 12px}
+.sg .wk{color:var(--mut);font-size:13px;min-width:5.5em}.sg b{display:flex;align-items:center;gap:6px;font-weight:700}.sg b em{font-style:normal;margin-left:auto;font:400 18px Graduate,serif;color:var(--yel)}
+.sg .at{color:var(--mut);font-size:13px}.sg .fin{color:var(--mut);font-size:13px}.sg button{min-height:40px;padding:4px 16px}
+@media(max-width:600px){.sg{grid-template-columns:1fr auto;}.sg .wk{grid-column:1/-1}.sg .at{display:none}.sg button,.sg .fin{grid-row:2/4;grid-column:2}}
+.lb tr.po td:first-child{color:var(--yel);font-weight:800}
+.sea .lb th:nth-child(2),.sea .lb td:nth-child(2){text-align:left;width:40%}
+.champ{display:flex;align-items:center;gap:14px;margin:12px 0;padding:14px 18px;border-radius:18px;background:linear-gradient(135deg,#3b3208,#14301f);border:1px solid rgba(243,226,61,.5)}
+.champ span{font-size:40px}.champ small{display:block;color:var(--mut)}.champ b{display:flex;align-items:center;gap:8px;font:400 24px Graduate,serif}
+.achs{display:grid;gap:10px;margin:10px 0}.achs h3{margin:0 0 6px}
+.bdgs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.bdg{position:relative;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:999px;background:#13301f;border:1px solid rgba(243,226,61,.4);font:600 14px Barlow,sans-serif}
+.bdg i{font-style:normal;font-size:18px}.bdg em{font-style:normal;font-size:11px;font-weight:800;color:#14200f;background:var(--yel);border-radius:6px;padding:1px 5px}
+.bdg small{display:none}.bdg.off{opacity:.38;border-color:rgba(255,255,255,.12);filter:grayscale(1)}
+.bdgs.all .bdg{flex-direction:row;flex-wrap:wrap;align-items:center;border-radius:14px;padding:8px 12px;width:calc(50% - 4px)}
+.bdgs.all .bdg small{display:block;width:100%;color:var(--mut);font-weight:500;font-size:12px;margin-left:30px;margin-top:-2px}
+@media(max-width:600px){.bdgs.all .bdg{width:100%}}
+.mom{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:8px 2px 4px;font:600 13px Barlow,sans-serif;color:var(--mut)}
+.mom .ml,.mom .mr{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mom small{grid-column:1/-1;text-align:center;font-size:12px;margin-top:-2px}
+.mbar{position:relative;height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.mbar i{position:absolute;top:0;bottom:0;border-radius:5px;transition:width .5s,left .5s,right .5s}
+.mbar b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.55)}
 .clk.run{color:var(--red)}
 .mid small{display:block;color:var(--mut);font:600 13px "Barlow Condensed",sans-serif;margin-top:6px;text-transform:uppercase}
 .field{position:relative;height:74px;margin:14px 0 6px;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--turf) 0 6.25%,var(--turf2) 6.25% 12.5%)}
@@ -187,7 +216,8 @@ body.lhome nav .dsw{color:var(--yel)}
 .setup.home .tcard label{margin:12px 0 6px}
 .swapb{justify-self:center;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border-radius:999px;background:#0a2314;border:1px solid rgba(255,255,255,.1);color:var(--ink);font:700 15px "Barlow Condensed",sans-serif}
 .swapb span{font-size:20px;line-height:1;transform:rotate(90deg)}
-.opts{display:grid;grid-template-columns:1fr;gap:4px 16px}
+.opts{display:grid;grid-template-columns:1fr;gap:4px 16px}.opts .gmrow{grid-column:1/-1}.opts .gmrow p{margin:6px 0 0}
+.seg.gm button{font-size:15px}
 .setup.home .kick{width:100%;min-height:58px;margin:18px 0 6px;border-radius:16px;font-size:24px;text-transform:uppercase;letter-spacing:.04em}
 .small{font-size:14px}.center{text-align:center}
 .linkb{background:none;min-height:0;padding:0;color:var(--yel);font:600 14px Barlow,sans-serif;text-decoration:underline}
@@ -242,7 +272,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='49 (Dec 25)';
+const APPV='50 (Dec 25)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog',xmas:'Christmas'},WXK=Object.keys(WX);
 // "Random" weather only lands on Christmas in December.
 const wxRand=()=>{const ks=WXK.filter(k=>k!=='xmas'||new Date().getMonth()===11);return ks[Math.floor(Math.random()*ks.length)]};
@@ -253,7 +283,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 let C=ls.get('fd.chart');
 if(!C||!C.p)C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};
 if(C.v!==2){C.p.forEach((row,r)=>row.forEach((v,c)=>{if(v===''&&PHOTO[r][c]!=='')row[c]=PHOTO[r][c]}));C.v=2}
-let S=null,tab='game',undo=[],setupN=5,tmr=null;
+let S=null,tab='game',undo=[],setupN=5,setupM='game',setupD=1,tmr=null;
 const app=document.getElementById('app'),ovl=document.getElementById('ovl');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nm=t=>esc(S.names[t]);
@@ -274,7 +304,7 @@ const muted=()=>!!ls.get('fd.mute');
 const REC={whistleS:{f:'sounds/whistle.mp3',takes:[0],len:.56,gain:.17},whistleL:{f:'sounds/whistle.mp3',takes:[1.02],len:.92,gain:.16},
   kick:{f:'sounds/kick.mp3',takes:[0,1],len:.43,gain:.6},hit:{f:'sounds/hit.mp3',takes:[0],len:.34,gain:.42,vary:.1},
   dice:{f:'sounds/dice.mp3',takes:[0,1,2,3],len:.52,gain:.5},coin:{f:'sounds/coin.mp3',takes:[0],len:.85,gain:.8},
-  horn:{f:'sounds/horn.mp3',takes:[0],len:2.75,gain:.3},trombone:{f:'sounds/trombone.mp3',takes:[0],len:4.7,gain:.34},drums:{f:'sounds/drums.mp3',takes:[0],len:3.2,gain:.42}};
+  horn:{f:'sounds/horn.mp3',takes:[0],len:2.75,gain:.3},doink:{f:'sounds/doink.mp3',takes:[0],len:.85,gain:.62},drums:{f:'sounds/drums.mp3',takes:[0],len:3.2,gain:.42}};
 function loadRec(c){const files={};for(const r of Object.values(REC))(files[r.f]=files[r.f]||[]).push(r);
   return Promise.all(Object.entries(files).map(([f,rs])=>fetch(f).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>c.decodeAudioData(b,y,n))).then(b=>rs.forEach(r=>r.b=b)).catch(()=>{})))}
 // iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets your own music keep playing.
@@ -298,7 +328,7 @@ function snd(n,vol=1,delay=0){if(window.__sndLog)window.__sndLog.push(n);if(!ac|
     if(n==='coin'&&R('coin'))return;
     if(n==='dice'){if(!R('dice'))snd('clack',1,delay);return}
     if(n==='horn'){if(!R('horn'))snd('score',1,delay);return}
-    if(n==='trombone'){if(!R('trombone'))snd('flag',.8,delay);return}
+    if(n==='doink'){if(!R('doink'))snd('clack',1.4,delay);return}
     if(n==='drums'){R('drums');return}
     const blast=(s,d,v=.26)=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=env(v,.01,d,s);o.type='triangle';o.frequency.value=2750;l.frequency.value=34;lg.gain.value=190;l.connect(lg);lg.connect(o.frequency);o.connect(g);o.start(s);l.start(s);o.stop(s+d+.1);l.stop(s+d+.1);noise('bandpass',2800,2700,6,v*.45,.01,d,s)};
     if(n==='kick'){tone('sine',150,52,.42,.004,.22);noise('lowpass',1500,220,.7,.32,.002,.07)}                 // boot on the ball
@@ -323,8 +353,8 @@ function playFor(entries){if(!entries||!entries.length||muted())return;const T=e
   if(/Field goal .*GOOD/.test(T)){snd('kick');snd('score3',1,.35);return}
   if(/onside kick: RECOVERED/.test(T)){snd('kick');snd('score3',1,.35);return}
   if(/FUMBLE|INTERCEPTED|picked off|fumble on the return|fake punt stopped|turnover|BLOCKED/.test(T)){snd('whistle');return}
-  if(/Field goal .*MISSED|Extra point MISSED/.test(T)){snd('kick');snd('trombone',1,.45);return}    // wah wah wah waaah
-  if(/Two-point try NO GOOD/.test(T)){snd('thud');snd('trombone',1,.35);return}
+  if(/Field goal .*MISSED|Extra point MISSED/.test(T)){snd('kick');snd('doink',1,.4);return}         // off the upright
+  if(/Two-point try NO GOOD/.test(T)){snd('thud');snd('flag',.8,.3);return}
   if(/Extra point GOOD/.test(T)){snd('kick');snd('score2',1,.3);return}
   if(/Two-point try GOOD/.test(T)){snd('thud');snd('score2',1,.2);return}
   if(/holding|false start/i.test(T)){snd('flag');return}
@@ -333,7 +363,7 @@ function playFor(entries){if(!entries||!entries.length||muted())return;const T=e
   if(/: [+−-]?\d+|no gain/.test(T))snd('thud')}
 // For automated checks and recording the sounds.
 window.__fdSnd={snd:(...a)=>snd(...a),playFor:e=>playFor(e),use(c,rec){ac=c;nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;for(const r of Object.values(REC))delete r.b;return rec?loadRec(c):Promise.resolve()}};
-function act(fn){const n0=S?S.log.length:0;undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party();if(!window.__fdOnline&&S&&S.log.length>n0)playFor(S.log.slice(n0))}
+function act(fn){const n0=S?S.log.length:0,pre=S&&{ph:S.phase,off:S.off,pos:S.pos,n:S.log.length};undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const tds=S.st[0].td+S.st[1].td;fn();modeFix(pre);trackGame();syncHist();save();render();if(S.st[0].td+S.st[1].td>tds)party();if(!window.__fdOnline&&S&&S.log.length>n0)playFor(S.log.slice(n0))}
 function party(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('canvas'),x=c.getContext('2d'),r=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.className='cf';c.width=W*r;c.height=H*r;x.scale(r,r);document.body.append(c);
@@ -349,8 +379,122 @@ function party(){
 let H=ls.get('fd.history');if(!Array.isArray(H))H=[];
 const key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
 // A finished game is saved once; undoing past the final whistle takes it back out.
+/* ---------- game modes: two-minute drill and overtime shootout ----------
+   S.m = {mode:'drill'|'shoot', t: team with the ball this drive, first, done:[drives finished], per: drives each (drill),
+          round (shootout), gc: seconds on the drill clock, last: the clock hit 0:00 and this is the final snap}.
+   The normal rules run each play; after every action modeFix() decides whether the drive is over and starts the next one. */
+const MODES={game:'Full game',drill:'Two-minute drill',shoot:'Overtime shootout'};
+const mClock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function modeStart(mode,first,per){S.N=999;S.m={mode,t:first,first,done:[0,0],per:mode==='drill'?per:1,round:1,gc:120,last:false};drive(first)}
+function drive(t){const M=S.m;M.t=t;M.gc=120;M.last=false;S.rr=null;S.tos=false;S.hold=null;
+  startPoss(t,M.mode==='drill'?25:75);
+  if(M.mode==='drill')log(`${S.names[t]} drive ${M.done[t]+1} of ${M.per}: ball at own 25, 2:00 on the clock`,t);
+  else log(`Shootout round ${M.round}: ${S.names[t]} ball at ${yl(75)}${M.round>=3?' · must go for two after a touchdown':''}`,t)}
+// Game seconds a snap uses in the drill: the clock stops on no gains (incomplete), penalties and touchdowns,
+// briefly on first downs (moving the chains), and big gains go out of bounds.
+function drillCost(T,gain){if(/holding|false start|TOUCHDOWN/i.test(T))return 0;if(/Field goal/.test(T))return 4;if(/no gain/.test(T))return 6;
+  if(gain>=15)return 8;if(/first down/.test(T))return 12;return 20}
+function modeFix(pre){const M=S&&S.m;if(!M||S.phase==='over')return;
+  const snap=pre&&pre.ph==='play'&&pre.off===M.t&&S.log.length>pre.n;
+  if(M.mode==='drill'&&snap){const T=S.log.slice(pre.n).map(e=>e.t).join(' | '),gain=S.off===M.t?S.pos-pre.pos:0,c=drillCost(T,gain),was=M.gc;M.gc=Math.max(0,M.gc-c);
+    if(was===0&&M.last){if(S.off===M.t&&S.phase==='play'){log('Time expires: drive over',M.t,'bad');return endDrive()}}
+    else if(M.gc===0&&S.off===M.t&&S.phase==='play'){M.last=true;log('0:00 on the clock: one last snap or a field goal try',M.t)}}
+  const cont=S.phase==='pat'||(S.off===M.t&&!['kickoff','free','kret','pret','otstart','onside'].includes(S.phase));
+  if(!cont)endDrive()}
+function endDrive(){const M=S.m,o=M.t;
+  // the normal rules may already have handed the other side the ball where it was: undo that drive's count
+  if(S.phase==='play'&&S.off!==o){const s=S.st[S.off];s.dr=Math.max(0,(s.dr||0)-1);s.sfp=Math.max(0,(s.sfp||0)-S.pos)}
+  M.done[o]++;const a=M.done[0],b=M.done[1];
+  if(a===b&&a>=(M.mode==='drill'?M.per:M.round)){
+    if(S.score[0]!==S.score[1]){finish();return}
+    if(M.mode==='shoot'){M.round++;log(`Still tied: shootout round ${M.round}`,null,'score')}else{M.per++;log('Tied after the drills: one more drive each',null,'score')}}
+  drive(a===b?M.first:a<b?0:1)}
+
+/* ---------- achievements: earned at the final whistle, saved with the game ---------- */
+const ACH=[['win1','🏈','First Win','Win a game'],['shutout','🧱','Shutout','Win without giving up a point'],['fifty','💯','Half Century','Score 50 or more in a game'],
+  ['blowout','💥','Blowout','Win by 28 or more'],['nail','😬','Nail-Biter','Win by 3 or less'],['comeback','🔄','Comeback Kid','Win after trailing by 14 or more'],
+  ['pick6','🦅','Pick Six','Return a Pick 6 for a touchdown'],['safety','🛡️','Safety First','Score a safety'],['onside','🎯','Onside Magic','Recover an onside kick'],
+  ['leg','🦵','Big Leg','Make a field goal of 50+ yards'],['clean','✨','Clean Game','Win with no turnovers and no penalties'],['tdx','🚀','Touchdown Machine','Score 5 or more touchdowns in a game'],
+  ['two','✌️','Two for Two','Make two 2-point tries in one game'],['streak','🔥','On Fire','Win 3 games in a row'],['ot','⏱️','Overtime Hero','Win in overtime or a shootout'],
+  ['clutch','⌚','Clutch','Win a two-minute drill'],['xmas','🎄','Holiday Classic','Win a game in Christmas weather'],['vet','🎖️','Veteran','Play 10 games'],
+  ['hof','🏛️','Hall of Famer','Play 50 games'],['champ','🏆','Champion','Win a season']];
+const ACHM=Object.fromEntries(ACH.map(a=>[a[0],a]));
+function earn(t){const w=S.score[0]>S.score[1]?0:1,won=t===w,me=S.score[t],op=S.score[1-t],s=S.st[t],mine=S.log.filter(e=>e.team===t),k=key(S.names[t]);
+  const past=H.filter(g=>g.id!==S.gid&&g.names.some(n=>key(n)===k)).sort((a,b)=>a.at-b.at),gp=past.length+1;
+  const lastWins=past.slice(-2).filter(g=>key(g.names[g.win])===k).length,a=[];
+  const fgLong=mine.some(e=>{const m=/Field goal from (own|opp) (\d+): GOOD/.exec(e.t);return m&&(m[1]==='opp'?+m[2]:100-+m[2])+17>=50});
+  if(won&&!past.some(g=>key(g.names[g.win])===k))a.push('win1');
+  if(won&&op===0)a.push('shutout');if(me>=50)a.push('fifty');if(won&&me-op>=28)a.push('blowout');if(won&&me-op<=3)a.push('nail');
+  if(won&&S.mx&&S.mx[t]>=14)a.push('comeback');if(mine.some(e=>e.k==='score'&&/PICK 6|picked off/.test(e.t)))a.push('pick6');if(s.sf)a.push('safety');
+  if(mine.some(e=>/onside kick: RECOVERED/.test(e.t)))a.push('onside');if(fgLong)a.push('leg');if(won&&!s.tov&&!s.pen)a.push('clean');if(s.td>=5)a.push('tdx');if(s.tpm>=2)a.push('two');
+  if(won&&lastWins===2&&past.length>=2)a.push('streak');if(won&&(S.ot||(S.m&&S.m.mode==='shoot')))a.push('ot');if(won&&S.m&&S.m.mode==='drill')a.push('clutch');
+  if(won&&S.wx==='xmas')a.push('xmas');if(gp===10)a.push('vet');if(gp===50)a.push('hof');if(won&&S.season&&S.season.final)a.push('champ');return a}
+// How many times a name has earned each badge, from saved games (optionally leaving one game out).
+function achCount(name,skip){const k=key(name),c={};for(const g of H){if(g.id===skip||!g.ach)continue;g.names.forEach((n,t)=>{if(key(n)===k)for(const id of g.ach[t]||[])c[id]=(c[id]||0)+1})}return c}
+const badge=(id,n,isNew)=>{const a=ACHM[id];return a?`<span class="bdg${n===0?' off':''}" title="${esc(a[3])}"><i>${a[1]}</i><b>${a[2]}</b>${isNew?'<em>NEW</em>':n>1?`<em>×${n}</em>`:''}<small>${esc(a[3])}</small></span>`:''};
+// Start a game: from the setup screen or a season's schedule.
+function startGame(names,nfl,f,w,N,mode,drives,season){snd('drums');
+  CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([names[0].slice(0,16),names[1].slice(0,16)],N,f);undo=[];S.nfl=nfl.slice();
+  for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?wxRand():w;draft={};
+  if(season){S.season=season;log(`${season.label}: ${S.names[0]} at ${S.names[1]}`,null)}
+  if(mode!=='game'){log(`${MODES[mode]} · ${S.names[f]} go first · weather: ${WX[S.wx]}`,f);modeStart(mode,f,drives)}
+  else log(`${S.names[f]} ${season?'win the coin toss and receive':'won the opening roll and receive'} · weather: ${WX[S.wx]}`,f);tab='game';save();render()}
+
+/* ---------- season mode (this device) ----------
+   SEA = {id,name,teams:[{n,nfl}],N,po:0|2|4,games:[{a,h,wk,score,gid}],playoff:[{a,h,label,score,gid}],champ} — a = away, h = home (team indexes). */
+let SEA=ls.get('fd.season')||null,seaDraft=null;
+const seaSave=()=>ls.set('fd.season',SEA);
+// Round robin (circle method): every team plays every other once per cycle, spread over weeks; the second cycle swaps home and away.
+function schedule(n,twice){const ids=[...Array(n).keys()];if(n%2)ids.push(-1);const m=ids.length,out=[];
+  for(let r=0;r<m-1;r++){for(let i=0;i<m/2;i++){const x=ids[i],y=ids[m-1-i];if(x<0||y<0)continue;out.push({a:r%2?y:x,h:r%2?x:y,wk:r+1})}ids.splice(1,0,ids.pop())}
+  if(twice){const k=m-1;out.push(...out.map(g=>({a:g.h,h:g.a,wk:g.wk+k})))}return out.map(g=>({...g,score:null,gid:null}))}
+function table(){const t=SEA.teams.map((x,i)=>({i,n:x.n,nfl:x.nfl,w:0,l:0,pf:0,pa:0,gp:0}));
+  for(const g of SEA.games)if(g.score){const A=t[g.a],Hh=t[g.h];A.pf+=g.score[0];A.pa+=g.score[1];Hh.pf+=g.score[1];Hh.pa+=g.score[0];A.gp++;Hh.gp++;if(g.score[0]>g.score[1]){A.w++;Hh.l++}else{Hh.w++;A.l++}}
+  return t.sort((a,b)=>b.w-a.w||a.l-b.l||(b.pf-b.pa)-(a.pf-a.pa)||b.pf-a.pf)}
+// After every result: seed the playoffs when the regular season is done, set up the final after the semis, crown the champion.
+function seaAdvance(){if(!SEA)return;const reg=SEA.games.every(g=>g.score);SEA.champ=null;
+  if(!reg){SEA.playoff=[];return}
+  if(!SEA.po){const t=table();SEA.champ=t[0].i;return}
+  const t=table();
+  if(!SEA.playoff.length){if(SEA.po===4&&t.length>=4)SEA.playoff=[{a:t[3].i,h:t[0].i,label:'Semifinal (1 v 4)',score:null,gid:null},{a:t[2].i,h:t[1].i,label:'Semifinal (2 v 3)',score:null,gid:null}];
+    else SEA.playoff=[{a:t[1].i,h:t[0].i,label:'Championship',score:null,gid:null,final:true}]}
+  const semis=SEA.playoff.filter(g=>!g.final),fin=SEA.playoff.find(g=>g.final);
+  if(semis.length&&semis.every(g=>g.score)&&!fin){const w=g=>g.score[0]>g.score[1]?g.a:g.h,rk=i=>t.findIndex(x=>x.i===i),[x,y]=[w(semis[0]),w(semis[1])].sort((p,q)=>rk(p)-rk(q));
+    SEA.playoff.push({a:y,h:x,label:'Championship',score:null,gid:null,final:true})} // the higher seed is at home
+  if(semis.length&&!semis.every(g=>g.score)){SEA.playoff=semis}
+  const f2=SEA.playoff.find(g=>g.final);if(f2&&f2.score)SEA.champ=f2.score[0]>f2.score[1]?f2.a:f2.h}
+// A finished season game writes its score back; undoing past the final whistle takes it out again.
+function seaResult(){if(!S||!S.season||!SEA||S.season.id!==SEA.id)return;const ss=S.season,g=ss.po?SEA.playoff[ss.idx]:SEA.games[ss.idx];if(!g)return;
+  const sc=S.phase==='over'?[S.score[0],S.score[1]]:null;if(JSON.stringify(g.score)===JSON.stringify(sc))return;
+  g.score=sc;g.gid=sc?S.gid:null;seaAdvance();seaSave()}
+function seaPlay(kind,idx){const g=kind==='p'?SEA.playoff[idx]:SEA.games[idx];if(!g)return;const A2=SEA.teams[g.a],H2=SEA.teams[g.h];
+  const label=kind==='p'?g.label:`${SEA.name} · week ${g.wk}`;
+  startGame([A2.n,H2.n],[A2.nfl||'',H2.nfl||''],Math.random()<.5?0:1,'random',SEA.N,'game',1,{id:SEA.id,idx,po:kind==='p',final:!!g.final,label})}
+function seasonV(){
+  if(!SEA){const d=seaDraft||(seaDraft={name:`${new Date().getFullYear()} Season`,teams:[{n:'',nfl:''},{n:'',nfl:''},{n:'',nfl:''},{n:'',nfl:''}],twice:false,N:5,po:4});
+    const tsel=(i,v)=>`<select class="sel" data-s="nfl" data-i="${i}" aria-label="NFL team for team ${i+1}"><option value="">No NFL team</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${v===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select>`;
+    return `<section class="setup home sea"><h2 class="seah">Start a season</h2><p class="lede">Play a schedule against your friends on this device, then a playoff. Every game counts toward each name's records too.</p>
+    <label for="sname">Season name</label><input id="sname" data-s="name" maxlength="30" value="${esc(d.name)}">
+    <label>Teams (2 to 8)</label><div class="steams">${d.teams.map((t,i)=>`<div class="strow"><input data-s="n" data-i="${i}" maxlength="16" placeholder="Name ${i+1}" value="${esc(t.n)}">${tsel(i,t.nfl)}${d.teams.length>2?`<button class="ghost" data-a="seaDel" data-v="${i}" aria-label="Remove team ${i+1}">✕</button>`:''}</div>`).join('')}</div>
+    ${d.teams.length<8?'<button class="ghost" data-a="seaAdd">+ Add a team</button>':''}
+    <div class="opts"><div><label>Schedule</label><div class="seg"><button data-a="seaOpt" data-k="twice" data-v="0" aria-pressed="${!d.twice}">Play each team once</button><button data-a="seaOpt" data-k="twice" data-v="1" aria-pressed="${d.twice}">Twice</button></div></div>
+    <div><label>Possessions per game</label><div class="seg"><button data-a="seaOpt" data-k="N" data-v="5" aria-pressed="${d.N===5}">5</button><button data-a="seaOpt" data-k="N" data-v="10" aria-pressed="${d.N===10}">10</button></div></div>
+    <div><label>Playoffs</label><div class="seg"><button data-a="seaOpt" data-k="po" data-v="0" aria-pressed="${d.po===0}">None</button><button data-a="seaOpt" data-k="po" data-v="2" aria-pressed="${d.po===2}">Top 2</button><button data-a="seaOpt" data-k="po" data-v="4" aria-pressed="${d.po===4}">Top 4</button></div></div></div>
+    <button class="pri kick" data-a="seaMake">Create season</button></section>`}
+  const t=table(),games=SEA.games.map((g,i)=>({...g,i})),next=games.filter(g=>!g.score),done=games.filter(g=>g.score).reverse(),T2=i=>SEA.teams[i];
+  const gm=(g,kind)=>`<li class="sg"><span class="wk">${kind==='p'?esc(g.label):'Week '+g.wk}</span><b>${logo(T2(g.a).nfl)} ${esc(T2(g.a).n)}${g.score?` <em>${g.score[0]}</em>`:''}</b><span class="at">at</span><b>${logo(T2(g.h).nfl)} ${esc(T2(g.h).n)}${g.score?` <em>${g.score[1]}</em>`:''}</b>${g.score?'<span class="fin">Final</span>':`<button class="pri" data-a="seaGo" data-v="${kind}${g.i}">Play</button>`}</li>`;
+  const champ=SEA.champ!=null?T2(SEA.champ):null;
+  return `<section class="sea"><div class="ch"><h2 class="seah">${esc(SEA.name)}</h2><button class="ghost" data-a="seaEnd">End season</button></div>
+  ${champ?`<div class="champ"><span>🏆</span><div><small>Season champion</small><b>${logo(champ.nfl)} ${esc(champ.n)}</b></div></div>`:''}
+  <h3>Standings</h3><div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Team</th><th>W–L</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>${t.map((x,k)=>`<tr${SEA.po&&k<SEA.po?' class="po"':''}><td>${k+1}</td><td>${logo(x.nfl)} ${esc(x.n)}</td><td>${x.w}–${x.l}</td><td>${x.pf}</td><td>${x.pa}</td><td>${x.pf-x.pa>0?'+':''}${x.pf-x.pa}</td></tr>`).join('')}</tbody></table></div>
+  ${SEA.po?`<p class="mut small">Top ${SEA.po} make the playoffs (highlighted).</p>`:''}
+  ${SEA.playoff.length?`<h3>Playoffs</h3><ul class="sgl">${SEA.playoff.map((g,i)=>gm({...g,i},'p')).join('')}</ul>`:''}
+  ${next.length?`<h3>Up next · ${next.length} game${next.length>1?'s':''} left</h3><ul class="sgl">${next.map(g=>gm(g,'g')).join('')}</ul>`:''}
+  ${done.length?`<h3>Results</h3><ul class="sgl">${done.map(g=>gm(g,'g')).join('')}</ul>`:''}</section>`}
+
 function syncHist(){if(!S||!S.gid)return;const i=H.findIndex(g=>g.id===S.gid);
-  if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),nfl:S.nfl||null,dice:S.dice?JSON.parse(JSON.stringify(S.dice)):null,wx:S.wx||null,score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice()};
+  if(S.phase==='over'&&!S.ach)S.ach=[earn(0),earn(1)];seaResult();
+  if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),nfl:S.nfl||null,dice:S.dice?JSON.parse(JSON.stringify(S.dice)):null,wx:S.wx||null,score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice(),mode:S.m?S.m.mode:'game',ach:S.ach||null};
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('fd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('fd.history',H)}}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
@@ -529,6 +673,17 @@ const A={
   clock(){const c=S.clock,now=Date.now();if(c.run){c.left=Math.max(0,c.left-(now-c.t0));c.run=false}else{if(c.left<=0)c.left=120000;c.t0=now;c.run=true}save();render()},
   clockReset(){S.clock={left:120000,run:false,t0:0};save();render()},
   tab(t){tab=t;render()},
+  seaAdd(){seaDraft.teams.push({n:'',nfl:''});render()},
+  seaDel(i){seaDraft.teams.splice(+i,1);render()},
+  seaOpt(b){seaDraft[b.dataset.k]=b.dataset.k==='twice'?b.dataset.v==='1':+b.dataset.v;render()},
+  seaMake(){const d=seaDraft,teams=d.teams.map(t=>({n:t.n.trim().slice(0,16),nfl:t.nfl})).filter(t=>t.n);
+    const keys=teams.map(t=>key(t.n));if(teams.length<2){toast('Add at least two team names');return}if(new Set(keys).size<keys.length){toast('Each team needs a different name');return}
+    const po=d.po>teams.length?(teams.length>=2?2:0):d.po;
+    SEA={id:Date.now().toString(36),name:(d.name||'Season').trim().slice(0,30),teams,N:d.N,po,games:schedule(teams.length,d.twice),playoff:[],champ:null};seaDraft=null;seaSave();render()},
+  seaGo(v){seaPlay(v[0],+v.slice(1))},
+  seaEnd(){ovl.innerHTML=`<div class="ov"><div class="mod"><h3>End this season?</h3><p>The schedule and standings are cleared. Games already played stay in your records.</p><div class="row"><button class="pri" data-a="seaEndOk">End season</button><button class="ghost" data-a="close">Keep it</button></div></div></div>`},
+  seaEndOk(){SEA=null;seaSave();ovl.innerHTML='';render()},
+  toSeason(){S=null;undo=[];ls.set('fd.game',null);tab='season';render()},
   who(v){who=v||null;render();if(who)scrollTo({top:0,behavior:'smooth'})},
   game(id){showGame(id)},
   delAsk(id){const g=H.find(x=>x.id===id);ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Delete this game?</h3><p>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])} on ${day(g.at)} will be removed from everyone's records.</p><div class="row"><button class="bad" data-a="del" data-v="${id}">Delete</button><button class="ghost" data-a="close">Keep it</button></div></div></div>`},
@@ -541,16 +696,15 @@ const A={
   close(){ovl.innerHTML=''},
   mute(){ls.set('fd.mute',!muted());if(!muted()){wake();setTimeout(()=>snd('first'),120)}render();toast(muted()?'Sound effects off':'Sound effects on')},
   n(v){setupN=v;render()},
+  gm(v){setupM=v;render()},
+  nd(v){setupD=v;render()},
   swap(){const g=id=>document.getElementById(id).value;const n0=g('n0'),n1=g('n1'),t0=g('t0'),t1=g('t1');
     Object.assign(draft,{n0:n1,n1:n0,t0:t1,t1:t0});render()},
   rteam(i){const o=document.getElementById('t'+(1-i)).value,opts=TEAMS.map(t=>t[0]).filter(a=>a!==o),ab=opts[Math.floor(Math.random()*opts.length)],s=document.getElementById('t'+i);
     s.value=ab;draft['t'+i]=ab;document.getElementById('lp'+i).innerHTML=logo(ab,'big')},
   wx(){S.wx=WXK[(WXK.indexOf(S.wx||'clear')+1)%WXK.length];save();render()},
-  start(){snd('drums');const a=document.getElementById('n0').value.trim()||'Visitor',b=document.getElementById('n1').value.trim()||'Home',f=+document.getElementById('first').value;
-    CUSTOM.forEach(([r,c])=>C.p[r][c]='');S=fresh([a.slice(0,16),b.slice(0,16)],setupN,f);undo=[];
-    const w=document.getElementById('wx').value;S.nfl=[document.getElementById('t0').value,document.getElementById('t1').value];
-    for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?wxRand():w;draft={};
-    log(`${S.names[f]} won the opening roll and receive · weather: ${WX[S.wx]}`,f);save();render()},
+  start(){const v=id=>document.getElementById(id).value;
+    startGame([v('n0').trim()||'Visitor',v('n1').trim()||'Home'],[v('t0'),v('t1')],+v('first'),v('wx'),setupN,setupM,setupD,null)},
   edit(r,c){edit(r,c,false)},
   restore(){const cu=CUSTOM.map(([r,c])=>C.p[r][c]);C={p:PHOTO.map(r=>r.slice()),k:KICK.slice(),v:2};CUSTOM.forEach(([r,c],i)=>C.p[r][c]=cu[i]);save();render();toast('Chart restored to the printed board')}
 };
@@ -656,10 +810,25 @@ function field(){
   for(let y=10;y<=90;y+=10)h+=`<div class="yd" style="left:${10+0.8*y}%"><span>${y>50?100-y:y}</span></div>`;
   if(t!==null&&S.phase==='play')h+=`<div class="fdl" style="left:${X(t)}%"></div><div class="los" style="left:${X(p)}%"></div>`;
   return h+`<div class="ball" style="left:${X(p)}%"></div></div>`}
+const mustTwo=()=>!!(S.m&&S.m.mode==='shoot'&&S.m.round>=3);
+/* ---------- momentum: swings toward the team on a roll; recent plays count most ---------- */
+function momentum(){let m=0;const L=S.log.slice(-16);
+  for(const e of L){if(e.team==null)continue;const t=e.t,sg=e.team===1?1:-1;let d=0;
+    if(e.k==='score'){d=/Final whistle/.test(t)?0:/TOUCHDOWN|PICK 6|return it for a touchdown/.test(t)?40:/SAFETY/.test(t)?30:/RECOVERED/.test(t)?30:/Field goal/.test(t)?22:6}
+    else if(e.k==='bad'){d=/holding|false start/i.test(t)?-8:/MISSED|NO GOOD|failed/.test(t)?-14:/Time expires/.test(t)?-10:-25}
+    else{const g=/: \+(\d+)/.exec(t);if(/first down/.test(t))d=8;if(g&&+g[1]>=15)d+=12;if(/: [−-]\d+/.test(t))d=-5}
+    m=m*.8+sg*d}
+  return Math.max(-100,Math.min(100,Math.round(m)))}
+function momV(){if(!S||!S.log.length)return '';const m=momentum(),t=m>0?1:0,a=Math.abs(m),tm=TM[S.nfl&&S.nfl[t]],c=tm?tm[3]:'var(--yel)',hot=a>=60;
+  const who=a<12?'Even':(hot?'🔥 ':'')+esc(S.names[t]);
+  return `<div class="mom" role="meter" aria-label="Momentum: ${a<12?'even':esc(S.names[t])}" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${m}"><span class="ml">${esc(S.names[0])}</span><div class="mbar"><i style="${t?'left:50%':'right:50%'};width:${a/2}%;background:${c}"></i><b></b></div><span class="mr">${esc(S.names[1])}</span><small>Momentum · ${who}</small></div>`}
+// Running notes for badges: biggest deficit each side faced.
+function trackGame(){if(!S)return;S.mx=S.mx||[0,0];for(const t of [0,1])S.mx[t]=Math.max(S.mx[t],S.score[1-t]-S.score[t])}
+function modeMid(){const M=S.m;return M.mode==='drill'?`<div class="clk gclk${M.gc<=30?' low':''}" role="timer" aria-label="Game clock">${mClock(M.gc)}</div><small>${M.last?'Final snap':'Two-minute drill'}</small>`:`<div class="clk gclk">RD ${M.round}</div><small>Overtime shootout</small>`}
 function team(t){const has=S.off===t&&!['over','otstart','kickoff','punt','onside','free'].includes(S.phase)&&!(S.phase==='kret'||S.phase==='pret');
   const recv=(S.phase==='kret'||S.phase==='pret')&&S.off!==t;
   return `<div class="tm${has||recv?' has':''}"><h2><i></i>${logo(S.nfl&&S.nfl[t])}${nm(t)}</h2><div class="pts">${S.score[t]}</div>
-  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Hint <b>${S.hint?S.hint[t]:0}</b></span><span>Trick <b>${S.trick?S.trick[t]:0}</b></span><span>Flag <b>${S.flag?S.flag[t]:0}</b></span><span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span></div></div>`}
+  <div class="res"><span>TO <span class="dots">${[0,1,2].slice(0,S.ot?1:3).map(i=>`<i class="${i<S.to[t]?'':'u'}"></i>`).join('')}</span></span><span>Blitz <b>${S.blz[t]}</b></span><span>Aud <b>${S.aud[t]}</b></span><span>Hint <b>${S.hint?S.hint[t]:0}</b></span><span>Trick <b>${S.trick?S.trick[t]:0}</b></span><span>Flag <b>${S.flag?S.flag[t]:0}</b></span>${S.m?(S.m.mode==='drill'?`<span>Drive <b>${Math.min(S.m.done[t]+(S.m.t===t?1:0),S.m.per)}/${S.m.per}</b></span>`:`<span>Round <b>${S.m.round}</b></span>`):`<span>Poss <b>${Math.min(S.poss[t],lim(t))}/${lim(t)}</b></span>`}</div></div>`}
 function clockTxt(){const c=S.clock,l=c.run?Math.max(0,c.left-(Date.now()-c.t0)):c.left,s=Math.ceil(l/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 function side(t){
   const o=S.off,ph=S.phase,isO=t===o,me=esc(S.names[t]),k=(a,n)=>`<small>${n} left</small>`;
@@ -711,14 +880,16 @@ function panel(){
   if(ph==='tfp')return `<div class="prompt"><p class="big">${nm(o)} fake punt</p><p>Roll the white die: 5–6 moves the chains${S.tgt>=100?' (a touchdown here)':''}. Anything else is a turnover at the spot.</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'trick',n>=5).replace('data-a="trick"','data-a="trick" data-k="fp"')).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="trick">Back</button></div></div>`;
   if(ph==='thm')return `<div class="prompt"><p class="big">${nm(o)} Hail Mary from ${yl(S.pos)}</p><p>Roll both green dice and tap the total.</p><div class="krow">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-a="trick" data-k="hm" data-v="${n}" class="${n>=11?'hmg':n<=3?'hmb':''}"><span>${n}</span><small>${n>=11?'touchdown':n<=3?'intercepted':'incomplete'}</small></button>`).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="trick">Back</button></div></div>`;
   if(ph==='fg'){const y=100-S.pos,need=fgNeed(y);return `<div class="prompt"><p class="big">${nm(o)} field goal from ${yl(S.pos)}</p><p>Roll the white die: ${need}–6 is good.${need===5?' Long range: the 47 to the 60.':''}</p><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'fg',n>=need)).join('')}</div><div class="row"><button class="ghost" data-a="go" data-v="play">Cancel</button></div></div>`}
-  if(ph==='pat')return `<div class="prompt"><p class="big">${nm(o)} touchdown! Try for 1 or 2</p><h3>Extra point: 2–6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'xp',n>=2)).join('')}</div><h3>Two-point try: 2, 4, 6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'tp',n%2===0)).join('')}</div></div>`;
+  if(ph==='pat')return `<div class="prompt"><p class="big">${nm(o)} touchdown! ${mustTwo()?'Go for two':'Try for 1 or 2'}</p>${mustTwo()?'<p class="mut">Shootout round 3 and later: two-point tries only.</p>':`<h3>Extra point: 2–6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'xp',n>=2)).join('')}</div>`}<h3>Two-point try: 2, 4, 6 good</h3><div class="dice">${[1,2,3,4,5,6].map(n=>die(n,'tp',n%2===0)).join('')}</div></div>`;
   if(ph==='toq')return `<div class="prompt"><p class="big">TO rolled on ${sit()}</p><p>${nm(o)} can spend a timeout to erase it and replay the down, or it becomes a turnover.${S.tos?' They just used a timeout, so a second one in a row is also a turnover.':''}</p><div class="row"><button class="pri" data-a="useTO">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="eatTO">Turnover</button></div></div>`;
   if(ph==='holdq')return `<div class="prompt"><p class="big">Offensive holding on ${nm(o)}</p><p>Lose ${Math.min(10,Math.floor(S.pos/2))} yards, or ${nm(d)} can make them reroll and then pick.</p><div class="row"><button class="pri" data-a="holdOk">Accept the penalty</button><button data-a="holdRe">${nm(d)}: reroll</button></div></div>`;
   if(ph==='holdrr')return `<div class="prompt"><p class="big">The reroll: ${words(S.hold.v)}</p><p>${nm(d)} decide.</p><div class="row"><button class="pri" data-a="holdNew">Take the reroll</button><button data-a="holdOk">Enforce holding (−${Math.min(10,Math.floor(S.pos/2))})</button></div></div>`;
   if(ph==='fum'){const holder=S.fctx==='ret'?1-o:o;return `<div class="prompt"><p class="big">Fumble by ${nm(holder)}!</p><p>Each team rolls a die. High roll recovers; reroll ties.</p><div class="row"><button class="pri" data-a="fumO">${nm(holder)} recover</button><button class="bad" data-a="fumD">${nm(1-holder)} recover</button></div></div>`}
   if(ph==='otstart')return `<div class="prompt"><p class="big">Tied! Overtime ${S.ot}</p><p>Each team gets 1 timeout, 1 blitz and 1 audible, and one possession. Roll a die each: who won?</p><div class="row"><button class="pri" data-a="ot" data-v="0">${nm(0)}</button><button class="pri" data-a="ot" data-v="1">${nm(1)}</button></div></div>`;
-  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button></div></div>`}
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p>${achEarned()}${S.season?`<div class="row"><button class="pri" data-a="toSeason">Back to ${esc(S.season.label.split(' · ')[0])}</button></div>`:''}<div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button></div></div>`}
   return ''}
+function achEarned(){if(!S.ach||!(S.ach[0].length||S.ach[1].length))return '';
+  return `<div class="achs">${[0,1].filter(t=>S.ach[t].length).map(t=>{const before=achCount(S.names[t],S.gid);return `<div><h3>${nm(t)} earned</h3><div class="bdgs">${S.ach[t].map(id=>badge(id,1,!before[id])).join('')}</div></div>`}).join('')}</div>`}
 function stats(g=S){
   const f=(t,k)=>g.st[t][k],avg=(a,b)=>b?(a/b).toFixed(1):'–';
   const rows=[
@@ -770,9 +941,11 @@ function rulesV(online){const sec=(t,b)=>`<details class="rule"${t==='The basics
   ${sec('Blitzes',ul(['5 per game, called before the offense rolls. Either change the dice (the offense must use one green die, or near the goal line both green dice instead of the white die alone), or cross out one square for that play: if it comes up, it’s no gain.']))}
   ${sec('Audibles',ul(['5 per game, shared between offense and defense, called before the roll.','Offense: pick your white-die row, then roll the green dice.','Defense: pick the offense’s row; they still choose one or two green dice.','Both call one? Dice-off: high roll uses theirs.']))}
   ${sec('Our extras',ul([house('<b>Coach hint</b> (2 per game): shows your odds of a first down or touchdown, of losing the ball, and your average gain for each way to roll, plus the best row if you audible.'),house('<b>Trick plays</b> (3 per game): QB sneak (white die 2–6 gains a yard, 1 is stopped); Hail Mary (two green dice: 11–12 touchdown, 2–3 intercepted, anything else incomplete); fake punt, 4th down only (white die 5–6 moves the chains, otherwise a turnover at the spot).'),house('<b>Challenge flag</b> (1 per game): the defense can challenge the offense’s last roll, touchdowns included, before the extra point. White die 5–6 overturns it and the down is replayed; 1–4 the play stands and the challenger loses a timeout. You need a timeout to throw it.'),house('<b>Pick 6</b>: the defense scores and both sides use up a possession, so possessions keep alternating.'),house('<b>HDG</b>: half the distance to the goal, rounded up.')]))}
+  ${sec('Game modes',ul([house('<b>Two-minute drill</b>: each team gets 1–3 drives from its own 25 with 2:00 on a game clock (no kickoffs). Every snap uses game time: no gain 6 s (incomplete), a first down 12 s, a 15+ yard gain 8 s (out of bounds), other plays 20 s; penalties and touchdowns stop it, a field goal try takes 4 s. At 0:00 you get one last snap or a field goal try. A timeout that erases a roll gives its time back. Most points wins; tied, both get another drive.'),house('<b>Overtime shootout</b>: college-style. Each team gets the ball at the opponent’s 25 (no kickoffs or clock). Lead after a round and you win; tied, play another round. From round 3, a touchdown must go for two.'),house('<b>Season</b> (Local, Season tab): 2–8 names play a schedule once or twice, then the top 2 or top 4 go to the playoffs. The higher seed is at home.')]))}
+  ${sec('Momentum and badges',ul([house('The <b>momentum meter</b> under the scoreboard swings toward the team on a roll. Recent plays count most: touchdowns, turnovers, big gains and first downs move it. 🔥 means a team is hot. It’s just for fun and never changes the dice.'),house('<b>Achievements</b> are earned at the final whistle (shutout, comeback, Pick Six, 50-yard field goal, a win streak and more). They show on the final screen and on each name’s Records card.')]))}
   ${sec('Overtime',ul(['Tied after regulation: each side gets 1 timeout, 1 blitz and 1 audible, plus 1 coach hint, 1 trick play and 1 challenge flag. Roll a die each; high roll chooses.','Both sides get one possession, even if the first scores a touchdown. Still tied? Play another round.']))}
   ${online?'':sec('Two-minute finish (optional)',ul(['Start the clock at the final possession. The offense must score a touchdown or try a field goal before it runs out; pause it for timeouts and penalties. If the possession ends early, the other side gets one last possession with the time left.']))}
-  <p class="mut">Based on the official rules of Football Dice by The Board Haus.</p><p class="mut">Sounds from Freesound, all public domain (CC0): referee whistles by Rosa-Orenes256 and SpliceSound; kicks by bittermelonheart and musita182; tackle by genel; dice by qubodup; coin by el_boss; air horn by zar.265; sad trombone by kirbydx; drumline by exxocar. Trimmed and evened out.</p></section>`}
+  <p class="mut">Based on the official rules of Football Dice by The Board Haus.</p><p class="mut">Sounds from Freesound, all public domain (CC0): referee whistles by Rosa-Orenes256 and SpliceSound; kicks by bittermelonheart and musita182; tackle by genel; dice by qubodup; coin by el_boss; air horn by zar.265; doink by Anthousai; drumline by exxocar. Trimmed and evened out.</p></section>`}
 function chartv(){const empty=C.p.flat().filter(v=>v==='').length;
   const open=CUSTOM.filter(([r,c])=>C.p[r][c]==='').length;
   return `<div class="note">This is the printed board. The three squares outlined in yellow are this game's custom squares: they clear at every new game. ${open?`${open} still blank (marked ?): set them here, or just play and the app asks the first time one is rolled.`:'All three are set for this game.'}</div>
@@ -815,13 +988,15 @@ function recordsv(){
   let h=`<div class="row"><label for="yr" class="sr">Show</label><select id="yr" class="sel"><option value="all"${yr==='all'?' selected':''}>All time</option>${years.map(y=>`<option value="${y}"${yr===y?' selected':''}>${y} season</option>`).join('')}</select></div>`;
   const sel=who&&T.find(a=>key(a.name)===who);
   if(sel)h+=detail(sel);
-  h+=`<h3>Standings · tap a name</h3><div class="scroll"><table class="lb"><thead><tr><th>Name</th><th>GP</th><th>W–L</th><th>Pts/G</th><th>Opp/G</th><th>Yds/G</th><th>TD</th><th>TO/G</th><th>FG</th></tr></thead><tbody>${T.map(a=>`<tr data-a="who" data-v="${esc(key(a.name))}" class="${sel&&key(sel.name)===key(a.name)?'on':''}"><td>${logo(a.nfl)} ${esc(a.name)}</td><td>${a.gp}</td><td>${a.w}–${a.l}</td><td>${pg(a.pts,a.gp)}</td><td>${pg(a.opp,a.gp)}</td><td>${pg(a.st.yds,a.gp)}</td><td>${a.st.td}</td><td>${pg(a.st.tov+a.st.dn,a.gp)}</td><td>${a.st.fgm}/${a.st.fga}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Standings · tap a name</h3><div class="scroll"><table class="lb"><thead><tr><th>Name</th><th>GP</th><th>W–L</th><th>Pts/G</th><th>Opp/G</th><th>Yds/G</th><th>TD</th><th>TO/G</th><th>FG</th><th>Badges</th></tr></thead><tbody>${T.map(a=>`<tr data-a="who" data-v="${esc(key(a.name))}" class="${sel&&key(sel.name)===key(a.name)?'on':''}"><td>${logo(a.nfl)} ${esc(a.name)}</td><td>${a.gp}</td><td>${a.w}–${a.l}</td><td>${pg(a.pts,a.gp)}</td><td>${pg(a.opp,a.gp)}</td><td>${pg(a.st.yds,a.gp)}</td><td>${a.st.td}</td><td>${pg(a.st.tov+a.st.dn,a.gp)}</td><td>${a.st.fgm}/${a.st.fga}</td><td>${Object.keys(achCount(a.name)).length}/${ACH.length}</td></tr>`).join('')}</tbody></table></div>`;
   h+=`<h3>Game history</h3><ul class="gl">${gl.map(g=>`<li><button data-a="game" data-v="${g.id}"><span>${day(g.at)}${g.ot?' · OT':''}</span><b>${logo(g.nfl&&g.nfl[0])} ${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])} ${logo(g.nfl&&g.nfl[1])}</b></button></li>`).join('')}</ul>`;
   return h+hoursv()+`<h3>Backup</h3><p class="mut">Records live on this device only. Save a backup file now and then; restoring one adds any games this device doesn't have.</p><div class="row"><button class="ghost" data-a="exp">Save backup file</button><label class="btn ghost" for="imp">Restore from backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>`}
 function detail(a){const s=a.st,n=a.gp,ga=a.st.tov+a.st.dn;
   const rows=[['Points',a.pts],['Points allowed',a.opp],['Total yards',s.yds],['Plays',s.pl],['First downs',s.fd],['Touchdowns',s.td],['Turnovers',s.tov],['Turnovers on downs',s.dn],['Field goals made',s.fgm],['Missed field goals',s.fga-s.fgm],['Extra points made',s.xpm],['Two-point tries made',s.tpm],['Punts',s.pu],['Return yards',s.ret],['Penalty yards',s.peny],['Big plays (10+)',s.big],['Timeouts used',s.tou],['Blitzes',s.bz],['Audibles',s.au],['Coach hints',s.hn||0],['Trick plays',s.tk||0],['Safeties',s.sf||0]];
   const pct=(x,y)=>y?Math.round(100*x/y)+'%':'–';
+  const ac=achCount(a.name),got=ACH.filter(x=>ac[x[0]]).length;
   return `<section class="card"><div class="ch"><h2>${logo(a.nfl,'big')} ${esc(a.name)}</h2><button class="ghost" data-a="who" data-v="">Close</button></div>
+  <h3>Achievements · ${got} of ${ACH.length}</h3><div class="bdgs all">${ACH.map(x=>badge(x[0],ac[x[0]]||0)).join('')}</div>
   <div class="kp"><div><b>${a.w}–${a.l}</b><span>record</span></div><div><b>${pg(a.pts,n)}</b><span>points a game</span></div><div><b>${pg(s.yds,n)}</b><span>yards a game</span></div><div><b>${pg(ga,n)}</b><span>turnovers a game</span></div></div>
   <div class="scroll"><table><thead><tr><th></th><th>Total</th><th>Per game</th></tr></thead><tbody>${rows.map(([l,v])=>`<tr><td>${l}</td><td>${v}</td><td>${pg(v,n)}</td></tr>`).join('')}
   <tr><td>Yards per play</td><td>${pg(s.yds,s.pl)}</td><td></td></tr><tr><td>3rd-down conversions</td><td>${s.c3}/${s.a3}</td><td>${pct(s.c3,s.a3)}</td></tr><tr><td>Field goal accuracy</td><td>${s.fgm}/${s.fga}</td><td>${pct(s.fgm,s.fga)}</td></tr><tr><td>Challenges won</td><td>${s.chw||0}/${s.cha||0}</td><td>${pct(s.chw||0,s.cha||0)}</td></tr><tr><td>Longest play</td><td>${a.lng}</td><td></td></tr>
@@ -854,11 +1029,13 @@ function setup(){
     <label for="n${i}">Name</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(dv('n'+i,last[i]))}">${pastSel(i)}</div>
     <label for="t${i}">NFL team</label>${pick(i)}</div>`;
   const fr=dv('first','0');
-  app.innerHTML=`<section class="setup home"><p class="lede">Roll your dice and tap the square. Downs, field position, scoring and stats are worked out for you.</p>
+  app.innerHTML=`<section class="setup home"><button class="sndb" data-a="mute" aria-pressed="${!muted()}" aria-label="Sound effects ${muted()?'off':'on'}">${NIC(muted()?'mute':'sound')}<span>${muted()?'Sound off':'Sound on'}</span></button><p class="lede">Roll your dice and tap the square. Downs, field position, scoring and stats are worked out for you.</p>
   <div class="teams">${team(0)}<button type="button" class="swapb" data-a="swap" aria-label="Swap home and away"><span>⇄</span><small>Swap</small></button>${team(1)}</div>
   <p class="mut small">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
   <div class="opts">
-    <div><label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · ~20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · ~40 min</button></div></div>
+    <div class="gmrow"><label>Game mode</label><div class="seg gm">${Object.entries(MODES).map(([k,l])=>`<button data-a="gm" data-v="${k}" aria-pressed="${setupM===k}">${l}</button>`).join('')}</div>
+      <p class="mut small">${setupM==='drill'?'Each team gets drives from its own 25 with 2:00 on a game clock. Every snap uses game time (no gain 6 s, first down 12 s, a 15+ yard gain 8 s, other plays 20 s). Most points wins.':setupM==='shoot'?'College-style overtime: each team gets the ball at the opponent’s 25. Lead after a round and you win. From round 3, touchdowns must go for two.':'The normal game: kickoffs, punts and a set number of possessions each.'}</p></div>
+    ${setupM==='game'?`<div><label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · ~20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · ~40 min</button></div></div>`:setupM==='drill'?`<div><label>Drives per team</label><div class="seg">${[1,2,3].map(n=>`<button data-a="nd" data-v="${n}" aria-pressed="${setupD===n}">${n}</button>`).join('')}</div></div>`:''}
     <div><label for="first">Gets the ball first</label><select id="first"><option value="0"${fr==='1'?'':' selected'}>Away (won the opening roll)</option><option value="1"${fr==='1'?' selected':''}>Home (won the opening roll)</option></select></div>
     <div><label for="wx">Weather (just for looks)</label><select id="wx"><option value="random">Random</option>${WXK.map(k=>`<option value="${k}"${dv('wx','random')===k?' selected':''}>${WX[k]}</option>`).join('')}</select></div>
   </div>
@@ -866,35 +1043,40 @@ function setup(){
   <p class="mut small center">The three custom squares start blank each game: fill them on the Chart tab, or when they're first rolled. <button class="linkb" data-a="tab" data-v="chart">Check the Stats Chart</button></p>
   <p class="mut small center">App version ${APPV}</p></section>`}
 // Dock icons for the home screens.
-function NIC(k){const P={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
+function NIC(k){const P={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M13.5 14h3M7.5 17.5h3"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`}
 function render(){
   document.querySelector('.wrap').classList.toggle('wide',!!S&&tab==='game');
   document.body.classList.toggle('lhome',!S);
   document.getElementById('nav').innerHTML=S?[['game','Game'],['stats','Stats'],['log','Plays'],['rec','Records'],['chart','Chart'],['rules','Rules']].map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')+`<button data-a="mute" aria-pressed="${!muted()}" aria-label="Sound effects ${muted()?'off':'on'}">${muted()?'🔇':'🔊'}</button>`+(window.claude?'':`<a class="navsw" href="online.html">Multiplayer</a>`)
-    :[['game','Setup','clip'],['rec','Records','trophy'],['chart','Chart','grid'],['rules','Rules','book']].map(([k,l,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${NIC(i)}<span>${l}</span></button>`).join('')+`<button data-a="mute" aria-pressed="${!muted()}">${NIC(muted()?'mute':'sound')}<span>${muted()?'Sound off':'Sound'}</span></button>`+(window.claude?'':`<a class="dsw" href="online.html">${NIC('people')}<span>Online</span></a>`);
+    :[['game','Setup','clip'],['season','Season','cal'],['rec','Records','trophy'],['chart','Chart','grid'],['rules','Rules','book']].map(([k,l,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${NIC(i)}<span>${l}</span></button>`).join('')+(window.claude?'':`<a class="dsw" href="online.html">${NIC('people')}<span>Online</span></a>`);
   if(tab==='rules'){app.innerHTML=rulesV(false);wxPaint();return}
   if(tab==='chart'){app.innerHTML=chartv();wxPaint();return}
   if(tab==='rec'){app.innerHTML=recordsv();wxPaint();return}
+  if(tab==='season'&&!S){app.innerHTML=seasonV();wxPaint();return}
   if(!S){setup();wxPaint();return}
-  const top=`<section class="sb">${team(0)}<div class="mid"><button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small><button class="wxb" data-a="wx" aria-label="Weather: ${WX[S.wx||'clear']}. Tap to change">${WX[S.wx||'clear']}</button><button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button></div>${team(1)}</section>`;
+  const top=`<section class="sb">${team(0)}<div class="mid">${S.m?modeMid():`<button class="clk${S.clock.run?' run':''}" data-a="clock" aria-label="Two-minute clock, start or pause">${clockTxt()}</button><small>${S.ot?'Overtime '+S.ot:'2-min clock'}</small>`}<button class="wxb" data-a="wx" aria-label="Weather: ${WX[S.wx||'clear']}. Tap to change">${WX[S.wx||'clear']}</button>${S.m?'':`<button class="ghost" style="margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px" data-a="clockReset">Reset</button>`}</div>${team(1)}</section>`;
   const tools=`<div class="row"><button class="ghost" data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ghost" data-a="newGame">New game</button></div>`;
   if(tab!=='game')wxPaint();
   if(tab==='stats'){app.innerHTML=top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl)+tools;return}
   if(tab==='log'){app.innerHTML=top+'<h3>Play by play</h3>'+logv()+tools;return}
-  app.innerHTML=`<div class="g3"><div class="ctr">${top+field()+panel()}</div>${side(0)}${side(1)}<div class="tl">${tools}</div></div>`;
+  app.innerHTML=`<div class="g3"><div class="ctr">${top+momV()+field()+panel()}</div>${side(0)}${side(1)}<div class="tl">${tools}</div></div>`;
   wxPaint();
   clearInterval(tmr);if(S.clock.run)tmr=setInterval(()=>{const b=document.querySelector('.clk');if(!b)return;b.textContent=clockTxt();if(clockTxt()==='0:00'){S.clock.run=false;S.clock.left=0;save();render();toast('Time!')}},250)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,f=A[a];if(!f)return;
   if(a==='cell'||a==='edit')return f(+b.dataset.r,+b.dataset.c);
   if(a==='kick'||a==='punt'||a==='free')return f(+b.dataset.c);
   if(a==='eset'||a==='esel')return f(b);
-  if(['tab','go','who','game','delAsk','del'].includes(a))return f(b.dataset.v);
+  if(['tab','go','who','game','delAsk','del','seaDel','seaGo'].includes(a))return f(b.dataset.v);
+  if(a==='seaOpt')return f(b);
   if(a==='rteam')return f(+b.dataset.v);
-  if(['fg','xp','tp','blz','aud','ot','n','chalRoll'].includes(a))return f(+b.dataset.v);
+  if(['fg','xp','tp','blz','aud','ot','n','nd','chalRoll'].includes(a))return f(+b.dataset.v);
+  if(a==='gm')return f(b.dataset.v);
   if(a==='trick')return f(b.dataset.k,+b.dataset.v);
   f()});
-document.addEventListener('input',e=>{if(!S&&/^(n0|n1)$/.test(e.target.id))draft[e.target.id]=e.target.value});
+document.addEventListener('input',e=>{if(!S&&/^(n0|n1)$/.test(e.target.id))draft[e.target.id]=e.target.value;
+  const s=e.target.dataset&&e.target.dataset.s;if(s&&seaDraft){if(s==='name')seaDraft.name=e.target.value;if(s==='n')seaDraft.teams[+e.target.dataset.i].n=e.target.value}});
+document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.s;if(s==='nfl'&&seaDraft){seaDraft.teams[+e.target.dataset.i].nfl=e.target.value}});
 document.addEventListener('change',e=>{
   if(!S&&/^pk[01]$/.test(e.target.id)&&e.target.value){const i=e.target.id[2],n=document.getElementById('n'+i);n.value=e.target.value;draft['n'+i]=e.target.value;e.target.value=''}
   if(!S&&/^(t0|t1|first|wx)$/.test(e.target.id)){draft[e.target.id]=e.target.value;if(e.target.id[0]==='t'){const s=document.getElementById('lp'+e.target.id[1]);if(s)s.innerHTML=logo(e.target.value,'big')}}
