@@ -1,0 +1,173 @@
+/* ===== Light, clean theme for Multiplayer (Local keeps its own look) =====
+   Off-white page, white cards with soft shadows, deep-green headers, yellow for the main action.
+   The game pieces (scoreboard, field, chart) stay dark. */
+body.app{--bg:#eef1ec;--panel:#ffffff;--ink:#12281b;--mut:#6c7d72;--line:rgba(18,40,27,.1);--deep:#0d2c1b;--deep2:#164029;--soft:#e6ece7;--good:#1f8a4c;
+  background:var(--bg);color:var(--ink)}
+body.app #wxbg,body.app #wxfix{display:none}
+body.app h3{color:var(--mut)}
+/* buttons */
+body.app :where(button:not(.cl):not(.die):not(.tb-back):not(.tb-act):not(.link)){background:var(--soft);color:var(--ink)} /* low priority: specific button styles win */
+body.app .krow button{background:var(--soft);color:var(--ink)}
+body.app button.pri,body.app .cta{background:var(--yel);color:#14200f}
+body.app button.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+body.app button.bad{background:#d9472f;color:#fff}
+body.app button:disabled{opacity:.45}
+body.app .link,body.app .tb-back,body.app .tb-act{background:none}
+/* inputs */
+body.app input,body.app select,body.app .sel,body.app .setup input,body.app .setup select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px}
+body.app .setup label,body.app .mod label{color:var(--mut)}
+/* top bar: solid deep green */
+body.app #topbar{background:var(--deep);border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.app .tb-t{color:#fff}
+body.app.lgt .tb-in{grid-template-columns:1fr auto}body.app.lgt .tb-t{text-align:left;font:400 24px/1 Graduate,serif;text-transform:none;letter-spacing:.2px;padding-left:10px;max-width:none}
+body.app.lgt .tb-in>.tb-side:first-child{display:none}
+/* hero band under the top bar on tab screens */
+.hero{margin:0 -16px 14px;padding:4px 16px 22px;background:var(--deep);border-radius:0 0 28px 28px;color:#fff}
+.hero .hi{display:flex;align-items:center;gap:12px}.hero .hi b{font:600 20px/1.2 Barlow,sans-serif}.hero .hi small{display:block;color:#a9c4b2;font-size:14px}
+.hero .av{width:48px;height:48px;font-size:20px}
+.hero .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.hero .hs div{background:var(--deep2);border-radius:16px;padding:10px 8px;text-align:center}.hero .hs b{display:block;font:400 22px/1.1 Graduate,serif;color:var(--yel)}.hero .hs span{font-size:12px;color:#a9c4b2}
+.hero .cta{margin-top:16px}
+/* tab bar: white, active tab in a green pill */
+body.app #tabbar{background:#fff;border-top:0;box-shadow:0 -6px 24px rgba(13,44,27,.08);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:0;padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+body.app #tabbar button{background:none;color:#8a9a90}
+body.app #tabbar button svg{padding:4px 14px;border-radius:999px;box-sizing:content-box}
+body.app #tabbar button[aria-current=true]{color:var(--deep)}body.app #tabbar button[aria-current=true] svg{background:#dcebdf}
+body.app #tabbar em{left:calc(50% + 10px);border:2px solid #fff}
+/* cards and lists */
+body.app .list,body.app .empty,body.app .card,body.app .tip,body.app .search,body.app .stats3 div,body.app .prompt,body.app .rules details.rule,body.app .dice-card,body.app .bm{background:#fff;box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+body.app .list{border-radius:20px}body.app .list li+li{border-top:1px solid var(--line)}
+body.app .lr{color:var(--ink);background:none}body.app .lr .chev{color:#b5c1b9}
+body.app .av{background:hsl(var(--h) 55% 88%);color:hsl(var(--h) 45% 26%)}
+body.app .pill{background:var(--soft);color:var(--mut)}body.app .pill.y{background:var(--yel);color:#14200f}body.app .pill.w{background:#dff3e4;color:#1a7a40}body.app .pill.l{background:#fbe3de;color:#b8361f}
+body.app .sh{color:var(--mut)}body.app .empty{color:var(--mut)}
+body.app .cta.alt{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+body.app .tip{color:var(--mut)}body.app .link{color:#1a7a40}
+body.app .search{color:var(--mut)}body.app .search input{background:none;border:0}
+body.app .dot{background:#b7c4bb}body.app .lr small.on{color:#1a7a40}
+body.app .stats3 b{color:var(--ink)}
+body.app .seg{background:#dfe6e0}body.app .seg button{background:none;color:var(--mut)}body.app .seg button[aria-current=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+body.app .fold>summary{color:var(--mut)}body.app .fold>summary::after{border-color:var(--mut)}
+body.app .lgname svg{color:#c9a400}
+/* login */
+body.app.nobar .login-hero{margin:0 -16px 18px;padding:calc(36px + env(safe-area-inset-top,0px)) 16px 30px;background:var(--deep);border-radius:0 0 32px 32px;color:#fff}
+body.app.nobar .wrap{padding-top:0}
+body.app .login-hero p{color:#a9c4b2}
+/* the game screen: page light, game pieces dark */
+body.app .sb{color:#f3f7f1;border-color:#173a25}body.app .sb .res{color:#9fbaa8}body.app .sb .res b{color:#fff}body.app .sb .mid small{color:#9fbaa8}
+body.app .sit b{color:var(--ink)}body.app .sit span{color:var(--mut)}
+body.app .prompt{border-radius:20px}body.app .prompt .big{color:var(--ink)}
+body.app .note{background:#fff8d6;border-left-color:#e2c400;color:#3d3500}
+body.app .chart .h{color:#1f8a4c}body.app .chart .rh{color:#fff}body.app .chart{background:#123a24}
+body.app .krow small{color:var(--mut)}
+body.app .tk span{color:var(--mut)}
+body.app .rdice .rd.w{box-shadow:0 3px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08)}
+/* tables, logs, box score */
+body.app th,body.app td{border-bottom-color:var(--line)}body.app thead th{color:var(--ink)}body.app th:first-child,body.app td:first-child{color:var(--mut)}
+body.app td.w{color:#1a7a40;font-weight:700}
+body.app .log li{border-bottom-color:var(--line)}body.app .log li.score{color:#1a7a40;font-weight:600}body.app .log li.bad span:last-child{color:#b8361f}
+body.app .bar u{background:var(--ink)}body.app .bar b{color:var(--ink)}
+body.app .kp div{background:var(--soft)}
+/* leagues */
+body.app .code{background:var(--soft)}body.app .code b{color:var(--deep)}
+body.app .lb tr.in td{background:#fff8d6}body.app .lb tbody tr:hover,body.app .lb tr.on{background:var(--soft)}body.app .lb td:first-child{color:var(--ink)}
+body.app .bp{background:var(--soft)}body.app .bp.won{background:#dff3e4;color:#14502c}body.app .bp .sd{background:#fff}
+body.app .champcol .bp.won{background:var(--yel);color:#14200f}
+/* checkboxes in the game plan */
+body.app .ck{background:#fff;border:1px solid var(--line);color:var(--ink)!important}
+/* pop-ups */
+body.app .ov{background:rgba(13,44,27,.45)}
+body.app .mod{background:#fff;color:var(--ink)}body.app .mod h3{color:var(--ink)}
+/* rules */
+body.app .rules summary{color:var(--ink)}body.app .rules summary::after{border-color:var(--mut)}
+/* the gap fix: room for the hero band */
+body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+body.app:not(.big):not(.nobar) .wrap{padding-top:calc(66px + env(safe-area-inset-top,0px))}
+body.app .tb-back,body.app .tb-act{color:var(--yel)}
+body.app.lgt .wrap{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+.hero{padding-top:14px}
+body.app #topbar{padding:env(safe-area-inset-top,0px) 0 0!important;margin:0}
+body.app{color-scheme:light}
+body.app.lgt .hero{margin-top:-16px;padding-top:30px}
+/* iPhone Home Screen strip below the app's screen: iOS paints it with the page's base colour, so make that white
+   (it reads as part of the tab bar) and let the light grey come from the body, which grows with the content. */
+html.appbg{background:#fff}
+html.appbg body.app{height:auto;min-height:100vh;background:var(--bg)}
+/* ===== Floating dock (replaces the full-width tab bar) ===== */
+html.appbg{background:var(--dockpage,#eef1ec)}
+body.app #tabbar{left:14px;right:14px;bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) + 4px));max-width:520px;margin:0 auto;
+  padding:6px;border-radius:30px;background:#fff;box-shadow:0 10px 30px rgba(13,44,27,.16),0 2px 6px rgba(13,44,27,.08);border:1px solid rgba(13,44,27,.05)}
+body.app #tabbar button{min-height:54px;padding:6px 0 5px;border-radius:24px;gap:3px;font-size:10.5px}
+body.app #tabbar button svg{padding:0;background:none!important;width:23px;height:23px}
+body.app #tabbar button[aria-current=true]{background:#e2efe5;color:var(--deep)}
+body.app #tabbar em{top:3px;left:calc(50% + 6px)}
+body.app .wrap{padding-bottom:calc(110px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+body.app .toast{bottom:calc(100px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px)))}
+/* the dock sits just above the home bar */
+body.app #tabbar{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
+body.app .wrap{padding-bottom:calc(96px + max(0px,env(safe-area-inset-bottom,0px) - var(--gap,0px) - 12px))}
+.tb-right{justify-self:end;display:flex;align-items:center;gap:2px}
+body.app .tb-local{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:600 14px Barlow,sans-serif}
+#ptr{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));z-index:9;width:36px;height:36px;margin-top:4px;border-radius:50%;background:#fff;color:var(--deep,#0d2c1b);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transform:translate(-50%,0);pointer-events:none;transition:opacity .15s}
+#ptr.spin svg{animation:ptrspin .7s linear infinite}@keyframes ptrspin{to{transform:rotate(360deg)}}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 12px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+body.app .chips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;background:#fff;color:var(--ink);font:600 15px Barlow,sans-serif;box-shadow:0 1px 2px rgba(13,44,27,.06);border:1px solid var(--line)}
+.chips b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--soft);color:var(--mut);font:700 12px/20px Barlow,sans-serif;text-align:center}
+body.app .chips button.hot b{background:#d9472f;color:#fff}
+body.app .chips button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}body.app .chips button[aria-selected=true] b{background:rgba(255,255,255,.18);color:#fff}
+.mod.sheet{text-align:center;padding:24px 20px 18px;border-radius:24px}.mod.sheet h3{margin:12px 0 6px;font:700 22px/1.2 Barlow,sans-serif;text-transform:none;color:var(--ink)}
+.mod.sheet p{margin:0 0 18px;font-size:15px;line-height:1.45}.mod.sheet button{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:14px;font-size:18px}
+.mod.sheet .bell{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#fff4b8;color:#7a6400}
+/* ===== Dice ===== */
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+body.app .dbtn{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:116px;padding:14px 8px 12px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px rgba(13,44,27,.07);color:var(--ink);text-align:center}
+body.app .dbtn:active:not(:disabled){transform:scale(.97)}
+.dbtn b{font:700 17px/1.1 Barlow,sans-serif;text-transform:none}.dbtn small{font:400 12.5px/1.2 Barlow,sans-serif;color:var(--mut)}
+.dset{display:flex;gap:6px;align-items:center;justify-content:center;height:44px}
+.md{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08)}.md svg{width:30px;height:30px}
+.md.w{background:#f7f7f2}.md.g{background:#1f8a4c}
+.dset .md:nth-child(1){transform:rotate(-8deg)}.dset .md:nth-child(2){transform:rotate(6deg) translateY(-3px)}.dset .md:nth-child(3){transform:rotate(-4deg)}
+/* the roll */
+#rollbox{text-align:center;padding:26px 12px 18px}
+#rollbox .rdice{justify-content:center;gap:16px;min-height:90px;align-items:center}
+#rollbox .rd{width:72px;height:72px;border-radius:16px}#rollbox .rd svg{width:56px;height:56px}
+.rdice.tumble .rd{animation:tumble .36s linear infinite;animation-delay:calc(var(--i) * -.12s)}
+@keyframes tumble{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-22px) rotate(95deg)}50%{transform:translateY(-6px) rotate(190deg)}75%{transform:translateY(-18px) rotate(280deg)}100%{transform:translateY(0) rotate(360deg)}}
+.rdice.land .rd{animation:land .55s cubic-bezier(.25,1.6,.45,1) both;animation-delay:calc(var(--i) * .08s)}
+@keyframes land{0%{transform:translateY(-26px) rotate(-35deg) scale(1.15)}60%{transform:translateY(4px) rotate(6deg) scale(.97)}100%{transform:none}}
+.rl{margin:14px 0 0!important;font-size:22px!important}
+/* the last roll, kept for both players */
+.lastroll{display:flex;align-items:center;gap:14px;margin:10px 0;padding:12px 14px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(13,44,27,.05),0 8px 24px rgba(13,44,27,.06)}
+.lastroll .rdice{margin:0;gap:6px;flex:none}.lastroll .rd{width:40px;height:40px;border-radius:10px}.lastroll .rd svg{width:30px;height:30px}
+.lastroll>span{display:flex;flex-direction:column;min-width:0}.lastroll small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.lastroll b{font:700 16px/1.2 Barlow,sans-serif}.lastroll em{font-style:normal;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* coin toss */
+.coin{position:relative;width:84px;height:84px;margin:0 auto 4px;transform-style:preserve-3d}
+.coin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:400 34px Graduate,serif;font-style:normal;backface-visibility:hidden;
+  background:radial-gradient(circle at 35% 30%,#fff3a0,#e2c400 55%,#b39500);color:#6b5900;box-shadow:inset 0 0 0 5px rgba(120,95,0,.35),0 6px 16px rgba(0,0,0,.2)}
+.coin .t{transform:rotateY(180deg)}
+.coin.spin.heads{animation:flipH 1.6s cubic-bezier(.2,.7,.3,1) forwards}.coin.spin.tails{animation:flipT 1.6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes flipH{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1800deg)}}
+@keyframes flipT{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-60px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(1980deg)}}
+.two-way{margin:4px 0 12px}
+/* last roll: the outcome gets its own box */
+.lastroll{flex-direction:column;align-items:stretch;gap:10px}
+.lastroll .lr-top{display:flex;align-items:center;gap:14px}.lastroll .lr-top>span{display:flex;flex-direction:column;min-width:0}
+.lr-out{padding:10px 14px;border-radius:14px;background:#fff8d6;border:1px solid #f0dc6a}
+.lr-out b{display:block;font:700 20px/1.25 Barlow,sans-serif;color:#2a2400}
+.lr-out small{display:block;margin-top:2px;font-size:13px;color:#6b6230}
+.lastroll .lr-out small{text-transform:none;letter-spacing:0}
+/* the dice tray: tap each die in order */
+.rdice.tray{justify-content:center;gap:16px;min-height:96px;align-items:center}
+body.app .rd.blank{width:72px;height:72px;border-radius:16px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08);font:700 28px Barlow,sans-serif}
+body.app .rd.blank.w{background:#f7f7f2;color:#9aa39c}body.app .rd.blank.g{background:#1f8a4c;color:rgba(255,255,255,.7)}
+body.app .rd.blank:disabled{opacity:.55}
+.rd.nextd{animation:pulse 1.1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-3deg)}}
+#rollbox .rd{width:72px;height:72px;border-radius:16px}#rollbox .rd svg{width:56px;height:56px}
+.rd.tumbling{animation:tumble .34s linear infinite}
+.rd.landed{animation:land .5s cubic-bezier(.25,1.6,.45,1) both}
+/* momentum meter and mode clock on the light theme */
+body.app .mom{color:#5b6b60}
+body.app .mbar{background:rgba(20,40,28,.1)}
+body.app .mbar b{background:rgba(20,40,28,.45)}
+body.app .gclk{background:#0f2a1a;color:#fff;margin-bottom:4px}
